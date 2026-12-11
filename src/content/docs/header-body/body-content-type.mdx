@@ -1,0 +1,164 @@
+---
+title: Body dan Content-Type
+description: Mengirim body sebagai JSON, form, atau multipart, membacanya di Node, dan menolak body yang rusak atau salah format dengan 400 dan 415.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Saat pembeli menekan tombol Pesan, aplikasi toko mengirim data pesanannya di body request. Server cuma bisa membacanya dengan benar kalau tahu formatnya, dan format itu diumumkan lewat header `Content-Type`.
+
+## Membaca body di Node
+
+Body request datang sebagai stream, potongan demi potongan. Server berikut mengumpulkan semua potongannya, lalu mengembalikan `Content-Type` dan body yang ia terima. Untuk multipart, ada satu langkah tambahan yang dijelaskan sebentar lagi.
+
+```js title="server.js"
+import http from 'node:http';
+
+const server = http.createServer(async (req, res) => {
+  const potongan = [];
+  for await (const chunk of req) potongan.push(chunk);
+  let body = Buffer.concat(potongan).toString('utf8');
+
+  let tipe = req.headers['content-type'] ?? '(kosong)';
+  const boundary = tipe.match(/boundary=(.+)$/)?.[1];
+  if (boundary) {
+    tipe = tipe.replace(boundary, 'BATAS');
+    body = body.replaceAll(boundary, 'BATAS');
+  }
+
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end(`Content-Type: ${tipe}\n\n${body}\n`);
+});
+
+server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+Tiap `chunk` berupa `Buffer`. Potongan-potongan itu digabung dulu baru diubah jadi teks, karena satu huruf seperti `é` memakan dua byte dan bisa saja terbelah di dua potongan. Fungsi `text()` dari `node:stream/consumers`, yang dipakai di bab-bab sebelumnya, melakukan hal yang sama dalam satu baris.
+
+## JSON, form, dan multipart
+
+API modern umumnya memakai JSON. Opsi `--json` (curl 7.82 ke atas) mengirim `POST` dengan `Content-Type: application/json` sekaligus `Accept: application/json`:
+
+```bash
+curl --json '{"produk":7,"jumlah":2}' http://localhost:3000/pesanan
+```
+
+```text
+Content-Type: application/json
+
+{"produk":7,"jumlah":2}
+```
+
+Ubuntu 22.04 masih membawa curl 7.81 yang belum mengenal `--json`. Di sana, ganti `--json '...'` dengan `-H 'Content-Type: application/json' -d '...'`.
+
+Form HTML biasa mengirim `application/x-www-form-urlencoded`, format yang sama dengan query string. Opsi `-d` mengirim teksnya apa adanya, sementara `--data-urlencode` meng-encode nilainya dulu:
+
+```bash
+curl -d 'produk=7' --data-urlencode 'catatan=tanpa gula, es sedikit' http://localhost:3000/pesanan
+```
+
+```text
+Content-Type: application/x-www-form-urlencoded
+
+produk=7&catatan=tanpa+gula%2C+es+sedikit
+```
+
+Untuk file, misalnya foto bukti transfer, dipakai `multipart/form-data`. Opsi `-F` membuat satu bagian per field, dan `@` di depan nama file berarti isi file itu yang dikirim:
+
+```bash
+printf 'transfer 170000\n' > bukti.txt
+curl -F 'produk=7' -F 'bukti=@bukti.txt' http://localhost:3000/pesanan
+```
+
+```text
+Content-Type: multipart/form-data; boundary=BATAS
+
+--BATAS
+Content-Disposition: form-data; name="produk"
+
+7
+--BATAS
+Content-Disposition: form-data; name="bukti"; filename="bukti.txt"
+Content-Type: text/plain
+
+transfer 170000
+
+--BATAS--
+```
+
+Setiap bagian dipisah oleh boundary, deretan karakter acak yang dipilih curl dan diumumkan di `Content-Type`. Karena acak, server contoh menggantinya dengan `BATAS` supaya mudah dibaca. Tiap bagian punya header sendiri, dan file membawa `filename` serta `Content-Type`-nya sendiri. Format ini tahan untuk data biner, dan di server sungguhan pembacaannya biasanya diserahkan ke library. Untuk teks polos ada `text/plain; charset=utf-8`, dengan `charset` yang menyebut cara membaca byte-nya.
+
+## Menolak body yang salah
+
+Endpoint pesanan yang serius cuma menerima format yang ia pahami. Versi baru `server.js` ini menolak selain JSON dengan `415 Unsupported Media Type`, dan menjawab JSON yang rusak dengan `400 Bad Request`:
+
+```js title="server.js"
+import http from 'node:http';
+import { text } from 'node:stream/consumers';
+
+function kirimJson(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(data) + '\n');
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method !== 'POST' || req.url !== '/pesanan') {
+    return kirimJson(res, 404, { error: 'nggak ditemukan' });
+  }
+
+  const tipe = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+  if (tipe !== 'application/json') {
+    return kirimJson(res, 415, { error: 'body harus application/json' });
+  }
+
+  let data;
+  try {
+    data = JSON.parse(await text(req));
+  } catch {
+    return kirimJson(res, 400, { error: 'JSON-nya rusak' });
+  }
+  kirimJson(res, 201, { diterima: data });
+});
+
+server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+Kesalahan yang sering terjadi: mengirim teks JSON dengan `-d`, yang diberi label form oleh curl. Server membalas `415`, dan `-w` di sini menampilkan status code setelah body:
+
+```bash
+curl -w 'status: %{http_code}\n' -d '{"produk":7}' http://localhost:3000/pesanan
+curl -w 'status: %{http_code}\n' --json '{rusak' http://localhost:3000/pesanan
+curl -w 'status: %{http_code}\n' --json '{"produk":7}' http://localhost:3000/pesanan
+```
+
+```text
+{"error":"body harus application/json"}
+status: 415
+{"error":"JSON-nya rusak"}
+status: 400
+{"diterima":{"produk":7}}
+status: 201
+```
+
+Bagian `.split(';')[0]` membuang parameter seperti `; charset=utf-8`, sehingga `application/json; charset=utf-8` tetap diterima.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Uji endpoint buatan agent dengan JSON rusak: `curl -i -H 'Content-Type: application/json' -d '{rusak' http://localhost:3000/pesanan`. Jawaban yang benar `400`. Kalau yang keluar `500`, `curl: (52) Empty reply from server`, atau request berikutnya gagal dengan `curl: (7)`, berarti `JSON.parse` dibiarkan melempar error dan server-nya ikut mati. Cari `JSON.parse` di kodenya dan pastikan ada `try`/`catch` di sekitarnya.
+</Aside>
+
+## Ringkasan
+
+- Body selalu ditemani `Content-Type`: `application/json` untuk API, `application/x-www-form-urlencoded` untuk form, `multipart/form-data` untuk file, dan `text/plain; charset=utf-8` untuk teks.
+- Di Node, kumpulkan semua potongan body dulu, baru ubah jadi teks atau parse sebagai JSON.
+- `--json` mengirim JSON dengan header yang benar, sementara `-d` memberi label form dan `-F` membuat multipart.
+- Format yang nggak didukung dijawab `415`, JSON rusak dijawab `400`, dan keduanya nggak boleh membuat server crash.

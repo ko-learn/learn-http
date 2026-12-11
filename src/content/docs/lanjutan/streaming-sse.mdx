@@ -1,0 +1,194 @@
+---
+title: Streaming dan Server-Sent Events
+description: Response yang dikirim sepotong demi sepotong lewat chunked transfer encoding, format Server-Sent Events, dan cara membacanya dari curl, Node, dan browser.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Halaman lacak pesanan ingin menampilkan status baru begitu statusnya berubah, dan chatbot ingin menampilkan jawaban kata demi kata. Keduanya butuh response yang dikirim sedikit-sedikit selama koneksinya masih terbuka, tanpa menunggu semuanya selesai.
+
+## Response yang datang bertahap
+
+Kalau server memanggil `res.write()` beberapa kali sebelum `res.end()`, Node belum tahu panjang body-nya saat header dikirim. Header `Content-Length` diganti `Transfer-Encoding: chunked`, dan body dikirim per potongan, format yang sempat kamu lihat di bab [Anatomi Request dan Response](../../dasar/request-response/). Server di bawah punya dua endpoint: `/checkout` untuk contoh ini, dan `/pesanan/7/status` untuk bagian berikutnya.
+
+```js title="server.js"
+import { createServer } from 'node:http';
+
+const tunda = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
+const STATUS = ['dibayar', 'dikemas', 'dikirim'];
+
+createServer(async (req, res) => {
+  if (req.url === '/checkout') {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    for (const langkah of ['Mengecek stok', 'Menyimpan pesanan', 'Selesai']) {
+      res.write(`${langkah}\n`);
+      await tunda(300);
+    }
+    return res.end();
+  }
+
+  if (req.url === '/pesanan/7/status') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+    const terakhir = Number(req.headers['last-event-id'] ?? 0);
+    for (let id = terakhir + 1; id <= STATUS.length; id++) {
+      await tunda(300);
+      res.write(`id: ${id}\nevent: status\ndata: {"pesanan":7,"status":"${STATUS[id - 1]}"}\n\n`);
+    }
+    return res.end('event: selesai\ndata: {}\n\n');
+  }
+
+  res.statusCode = 404;
+  res.end();
+}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+```bash
+curl -i http://localhost:3000/checkout
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+Date: Fri, 11 Dec 2026 13:45:32 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+Mengecek stok
+Menyimpan pesanan
+Selesai
+```
+
+Di terminal, tiga baris itu muncul satu per satu dengan jeda 300 ms. Opsi `--raw` memperlihatkan bentuk aslinya di jaringan: tiap potongan diawali panjangnya dalam heksadesimal, dan potongan berukuran `0` menandai akhir body.
+
+```bash
+curl --raw http://localhost:3000/checkout
+```
+
+```text
+e
+Mengecek stok
+
+12
+Menyimpan pesanan
+
+8
+Selesai
+
+0
+```
+
+`e` heksadesimal sama dengan 14, yaitu panjang `Mengecek stok` ditambah karakter baris baru.
+
+## Format Server-Sent Events
+
+Server-Sent Events (SSE) memakai streaming tadi dengan format teks yang disepakati. Response-nya ber-`Content-Type: text/event-stream`, dan tiap event terdiri dari beberapa baris `nama: nilai` yang diakhiri satu baris kosong. `data:` berisi muatannya, `event:` memberi nama jenis event, dan `id:` memberi nomor yang dipakai saat menyambung ulang. Opsi `-N` mematikan buffer output curl supaya tiap event langsung tercetak begitu tiba:
+
+```bash
+curl -N http://localhost:3000/pesanan/7/status
+```
+
+```text
+id: 1
+event: status
+data: {"pesanan":7,"status":"dibayar"}
+
+id: 2
+event: status
+data: {"pesanan":7,"status":"dikemas"}
+
+id: 3
+event: status
+data: {"pesanan":7,"status":"dikirim"}
+
+event: selesai
+data: {}
+```
+
+API LLM memakai format yang sama saat opsi streaming dinyalakan. Tiap event membawa beberapa token jawaban, dan itulah yang bikin teksnya muncul sedikit demi sedikit di layar.
+
+## Membaca stream di Node
+
+`fetch` mengembalikan response begitu header-nya tiba, dan body-nya bisa dibaca per potongan lewat reader. Satu potongan belum tentu berisi tepat satu event, jadi teks yang belum diakhiri baris kosong disimpan dulu di `sisa`:
+
+```js
+const res = await fetch('http://localhost:3000/pesanan/7/status');
+console.log(res.status, res.headers.get('content-type'));
+
+const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+let sisa = '';
+for (;;) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  sisa += value;
+  const blok = sisa.split('\n\n');
+  sisa = blok.pop();
+  for (const teks of blok) {
+    const ev = { event: 'message', id: '-', data: '' };
+    for (const baris of teks.split('\n')) {
+      const titikDua = baris.indexOf(':');
+      const nama = baris.slice(0, titikDua);
+      const nilai = baris.slice(titikDua + 1).trimStart();
+      if (nama === 'data') ev.data += nilai;
+      else ev[nama] = nilai;
+    }
+    console.log(ev.event, ev.id, ev.data);
+  }
+}
+```
+
+```text
+200 text/event-stream
+status 1 {"pesanan":7,"status":"dibayar"}
+status 2 {"pesanan":7,"status":"dikemas"}
+status 3 {"pesanan":7,"status":"dikirim"}
+selesai - {}
+```
+
+SDK API LLM membaca stream dengan cara serupa, karena request-nya berupa POST dengan API key di header, dua hal yang nggak bisa dilakukan `EventSource` di bagian berikutnya.
+
+## EventSource di browser
+
+Browser punya `EventSource` yang mengurus parsing ini sendiri:
+
+```js title="Browser"
+const sumber = new EventSource('/pesanan/7/status');
+sumber.addEventListener('status', (e) => {
+  document.querySelector('#status').textContent = JSON.parse(e.data).status;
+});
+sumber.addEventListener('selesai', () => sumber.close());
+```
+
+Kalau koneksinya putus, `EventSource` menyambung lagi secara otomatis dan mengirim header `Last-Event-ID` berisi `id` terakhir yang diterimanya. Server ini memakai header itu untuk melanjutkan dari event berikutnya:
+
+```bash
+curl -N -H 'Last-Event-ID: 2' http://localhost:3000/pesanan/7/status
+```
+
+```text
+id: 3
+event: status
+data: {"pesanan":7,"status":"dikirim"}
+
+event: selesai
+data: {}
+```
+
+<Aside type="caution">
+`EventSource` juga menyambung ulang saat server menutup stream dengan normal. Tanpa event penutup kayak `selesai` yang memanggil `close()`, browser bakal terus membuka ulang `/pesanan/7/status` setiap beberapa detik.
+</Aside>
+
+`EventSource` cuma bisa mengirim GET dan nggak bisa menambahkan header sendiri. Untuk stream yang butuh POST atau token di header, pakai `fetch` dan reader kayak contoh Node tadi.
+
+## Ringkasan
+
+- Response tanpa `Content-Length` dikirim per potongan lewat `Transfer-Encoding: chunked`, dan client bisa memprosesnya sebelum response selesai.
+- SSE memakai `Content-Type: text/event-stream` dengan baris `event:`, `data:`, dan `id:`, dan tiap event diakhiri satu baris kosong.
+- Dari terminal, pakai `curl -N`. Di Node, baca `res.body` per potongan dan simpan sisa event yang belum lengkap.
+- `EventSource` di browser menyambung ulang sendiri dengan `Last-Event-ID`, tapi cuma untuk GET tanpa header tambahan. API LLM memakai format yang sama untuk streaming token.

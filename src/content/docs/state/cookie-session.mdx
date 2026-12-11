@@ -1,0 +1,212 @@
+---
+title: Cookie dan Session
+description: Cara server mengenali client yang sama dari request ke request lewat cookie, lalu menyimpan data login di session.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Kamu login ke toko online, lalu membuka halaman riwayat pesanan. Buat HTTP, dua request itu nggak saling kenal: begitu response terkirim, server lupa siapa yang barusan bertanya, jadi client harus membawa tanda pengenal di setiap request.
+
+## Set-Cookie dan Cookie
+
+Tanda pengenal itu dititipkan lewat cookie. Server mengirim header `Set-Cookie` berisi pasangan nama dan nilai, client menyimpannya, lalu mengirimkannya lagi lewat header `Cookie` di request berikutnya ke server yang sama. Server di bawah memasang cookie `tema` di `/tema-gelap` dan menampilkan cookie yang ia terima di path lain. Jalankan `node server.js` di satu terminal dan curl di terminal lain.
+
+```js title="server.js"
+import { createServer } from 'node:http';
+
+createServer((req, res) => {
+  if (req.url === '/tema-gelap') {
+    res.setHeader('Set-Cookie', 'tema=gelap; Path=/; Max-Age=86400');
+    res.end('Tema disimpan\n');
+    return;
+  }
+  res.end(`Cookie yang diterima: ${req.headers.cookie ?? '(nggak ada)'}\n`);
+}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+```bash
+curl -i http://localhost:3000/tema-gelap
+```
+
+```text
+HTTP/1.1 200 OK
+Set-Cookie: tema=gelap; Path=/; Max-Age=86400
+Date: Fri, 11 Dec 2026 10:47:57 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 14
+
+Tema disimpan
+```
+
+curl nggak menyimpan cookie dengan sendirinya, jadi request berikutnya datang tanpa header `Cookie`. Opsi `-b` mengirimkannya secara manual:
+
+```bash
+curl http://localhost:3000/
+curl -b 'tema=gelap' http://localhost:3000/
+```
+
+```text
+Cookie yang diterima: (nggak ada)
+Cookie yang diterima: tema=gelap
+```
+
+Browser melakukan langkah kedua itu secara otomatis, dan dari situlah toko online "mengingat" kamu.
+
+## Session: datanya tetap di server
+
+Cookie tinggal di komputer client, dan client bebas mengubah isinya. Server yang menulis `user=rani` ke cookie lalu memercayainya bisa dibobol cukup dengan `-b 'user=admin'`. Karena itu data login disimpan di server sebagai session, dan cookie cuma membawa id acak yang menunjuk ke session itu. Server berikut menyimpan session di `Map` dengan id dari `randomUUID()`.
+
+```js title="server.js"
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+
+const akun = new Map([['rani', 'kopi-susu']]);
+const sesi = new Map();
+
+function bacaCookie(req) {
+  const hasil = new Map();
+  for (const bagian of (req.headers.cookie ?? '').split(';')) {
+    const [nama, nilai] = bagian.trim().split('=');
+    if (nama) hasil.set(nama, nilai);
+  }
+  return hasil;
+}
+
+createServer(async (req, res) => {
+  const sid = bacaCookie(req).get('sid');
+
+  if (req.method === 'POST' && req.url === '/login') {
+    let body = '';
+    for await (const potongan of req) body += potongan;
+    const form = new URLSearchParams(body);
+    const user = form.get('user');
+    if (!akun.has(user) || akun.get(user) !== form.get('password')) {
+      res.statusCode = 401;
+      res.end('Username atau password salah\n');
+      return;
+    }
+    const id = randomUUID();
+    sesi.set(id, { user });
+    res.setHeader('Set-Cookie', `sid=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=3600`);
+    res.end(`Login berhasil, halo ${user}\n`);
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/logout') {
+    sesi.delete(sid);
+    res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+    res.end('Kamu sudah logout\n');
+    return;
+  }
+
+  if (req.url === '/pesanan') {
+    const data = sesi.get(sid);
+    if (!data) {
+      res.statusCode = 401;
+      res.end('Login dulu\n');
+      return;
+    }
+    res.end(`Pesanan milik ${data.user}: #1021, #1022\n`);
+    return;
+  }
+
+  res.statusCode = 404;
+  res.end('Halaman nggak ada\n');
+}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+Opsi `-c jar.txt` menyuruh curl menyimpan cookie dari response ke file `jar.txt`, yang biasa disebut cookie jar.
+
+```bash
+curl -i -c jar.txt -d 'user=rani&password=kopi-susu' http://localhost:3000/login
+```
+
+Id di baris `Set-Cookie` dibuat acak di setiap login, jadi punyamu pasti beda:
+
+```text
+HTTP/1.1 200 OK
+Set-Cookie: sid=7497bbfe-0060-47aa-95c4-ab2bbd353fa6; HttpOnly; SameSite=Lax; Path=/; Max-Age=3600
+Date: Fri, 11 Dec 2026 10:47:58 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 26
+
+Login berhasil, halo rani
+```
+
+Sekarang `-b jar.txt` membaca cookie dari file itu. Kalau isi `-b` mengandung tanda `=`, curl menganggapnya cookie langsung, selain itu isinya dianggap nama file.
+
+```bash
+curl -b jar.txt http://localhost:3000/pesanan
+curl http://localhost:3000/pesanan
+```
+
+```text
+Pesanan milik rani: #1021, #1022
+Login dulu
+```
+
+## Atribut cookie
+
+Teks setelah titik koma pertama di `Set-Cookie` berisi atribut yang mengatur kapan cookie dikirim dan kapan dibuang:
+
+- `HttpOnly` menyembunyikan cookie dari JavaScript di halaman (`document.cookie`), jadi script jahat yang berhasil disisipkan nggak bisa mencuri id session.
+- `Secure` membatasi pengiriman ke HTTPS saja. Contoh ini belum memakainya karena server-nya masih HTTP biasa, tapi di production atribut ini wajib.
+- `SameSite=Lax` menahan cookie saat request dipicu dari situs lain, misalnya form POST atau `fetch` dari domain asing, tapi tetap mengirimnya saat orang mengklik link ke tokomu. `Strict` lebih ketat lagi, sementara `None` selalu mengirim dan harus dibarengi `Secure`.
+- `Max-Age=3600` memberi umur satu jam, `Expires` melakukan hal yang sama dengan tanggal. Tanpa keduanya, cookie biasanya hilang saat browser ditutup.
+- `Path=/` berarti cookie ikut di semua path. Dengan `Path=/akun`, cookie cuma dikirim ke `/akun` dan path di bawahnya.
+
+<Aside type="caution">
+Id session harus acak dan panjang, kayak hasil `randomUUID()`. Id dari angka urut, `Date.now()`, atau `Math.random()` bisa ditebak, dan siapa pun yang menebaknya dengan benar bisa masuk sebagai pengguna lain lewat `-b 'sid=...'`.
+</Aside>
+
+## Logout
+
+Logout membereskan dua sisi: server menghapus session dari `Map`, lalu mengirim `Set-Cookie` kosong dengan `Max-Age=0` supaya client membuang cookie-nya. File `jar-lama.txt` di bawah berperan sebagai salinan cookie yang sempat dicuri orang:
+
+```bash
+cp jar.txt jar-lama.txt
+curl -i -b jar.txt -c jar.txt -X POST http://localhost:3000/logout
+curl -b jar.txt http://localhost:3000/pesanan
+curl -b jar-lama.txt http://localhost:3000/pesanan
+```
+
+```text
+HTTP/1.1 200 OK
+Set-Cookie: sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0
+Date: Fri, 11 Dec 2026 10:47:58 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 18
+
+Kamu sudah logout
+Login dulu
+Login dulu
+```
+
+Salinan lama ikut ditolak karena session-nya udah nggak ada di server. Kalau logout cuma menghapus cookie di client, salinan itu masih bisa dipakai sampai umurnya habis.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Fitur login buatan agent bisa diuji dari luar dengan curl:
+
+- Jalankan `curl -si -d 'user=...&password=...' http://localhost:3000/login | grep -i set-cookie`. Untuk production, baris itu harus memuat `HttpOnly`, `Secure`, dan `SameSite`.
+- Simpan cookie sebelum logout, panggil logout, lalu kirim lagi cookie lama itu. Response-nya harus 401.
+</Aside>
+
+## Ringkasan
+
+- HTTP nggak mengingat apa pun antar-request. Server menitipkan cookie lewat `Set-Cookie`, client mengirimnya balik lewat `Cookie`, dan di curl tugas itu dipegang `-c` dan `-b`.
+- Isi cookie bisa diubah client, jadi data login disimpan di server sebagai session. Cookie cukup membawa id acak.
+- `HttpOnly`, `Secure`, `SameSite`, `Max-Age`, dan `Path` mengatur siapa yang boleh membaca cookie, ke mana ia dikirim, dan berapa lama ia hidup.
+- Logout yang benar menghapus session di server sekaligus menyuruh client membuang cookie lewat `Max-Age=0`.

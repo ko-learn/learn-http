@@ -1,0 +1,220 @@
+---
+title: REST API
+description: Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Aplikasi kasir, halaman toko, dan aplikasi mobile sama-sama butuh data produk dari server yang sama. Ketiganya bakal lebih gampang dibuat kalau URL, method, dan status code API-nya mengikuti pola yang bisa ditebak, dan pola yang paling umum namanya REST.
+
+## Resource dan URL
+
+REST aslinya gaya arsitektur yang lebih luas, tapi dalam obrolan sehari-hari "REST API" biasanya berarti pola ini: URL menunjuk ke resource (kata benda), dan method yang menentukan aksinya. `/produk` berarti kumpulan produk, `/produk/7` berarti satu produk. URL kayak `/hapusProduk?id=7` menyelipkan aksi ke dalam URL, padahal itu tugas method.
+
+| Method | URL | Aksi | Status kalau berhasil |
+| --- | --- | --- | --- |
+| GET | `/produk` | ambil daftar | 200 |
+| POST | `/produk` | tambah produk baru | 201 plus `Location` |
+| GET | `/produk/7` | ambil satu produk | 200 |
+| PATCH | `/produk/7` | ubah sebagian field | 200 |
+| PUT | `/produk/7` | ganti seluruh isinya | 200 |
+| DELETE | `/produk/7` | hapus | 204 tanpa body |
+
+## API produk di memori
+
+Server berikut menyimpan produk di `Map`, jadi datanya kembali ke awal setiap kali server di-restart. Semua error dikirim dengan bentuk yang sama, `{"error":{"kode":...,"pesan":...}}`, supaya client cukup menulis satu kode penanganan error.
+
+```js title="server.js"
+import { createServer } from 'node:http';
+
+const produk = new Map([
+  [1, { id: 1, nama: 'Kopi Gayo 250 g', harga: 85000 }],
+  [2, { id: 2, nama: 'Teh Melati 100 g', harga: 25000 }],
+  [3, { id: 3, nama: 'Gula Aren 500 g', harga: 30000 }],
+  [4, { id: 4, nama: 'Cokelat Bubuk 200 g', harga: 45000 }],
+  [5, { id: 5, nama: 'Susu UHT 1 L', harga: 19000 }],
+  [6, { id: 6, nama: 'Madu Hutan 350 g', harga: 95000 }],
+]);
+let idBerikut = 7;
+
+function kirim(res, status, data, header = {}) {
+  const body = JSON.stringify(data) + '\n'; // '\n' biar output curl rapi
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), ...header });
+  res.end(body);
+}
+
+const gagal = (res, status, kode, pesan, header) => kirim(res, status, { error: { kode, pesan } }, header);
+
+async function bacaJson(req, res) {
+  let teks = '';
+  for await (const potongan of req) teks += potongan;
+  try {
+    const data = JSON.parse(teks);
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    gagal(res, 400, 'json_rusak', 'Body bukan JSON yang valid');
+    return null;
+  }
+}
+
+function periksa(data, lengkap) {
+  const salah = [];
+  if ((lengkap || 'nama' in data) && !(typeof data.nama === 'string' && data.nama.trim())) salah.push('nama wajib diisi');
+  if ((lengkap || 'harga' in data) && !(Number.isInteger(data.harga) && data.harga > 0)) salah.push('harga harus bilangan bulat positif');
+  return salah;
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const cocok = url.pathname.match(/^\/produk(?:\/(\d+))?$/);
+  if (!cocok) return gagal(res, 404, 'path_tidak_dikenal', `Path ${url.pathname} nggak ada`);
+  const id = cocok[1] ? Number(cocok[1]) : null;
+
+  if (id === null) {
+    if (req.method === 'GET') {
+      const halaman = Math.max(1, Number(url.searchParams.get('halaman')) || 1);
+      const perHalaman = Math.min(50, Math.max(1, Number(url.searchParams.get('per_halaman')) || 10));
+      const semua = [...produk.values()];
+      const isi = semua.slice((halaman - 1) * perHalaman, halaman * perHalaman);
+      return kirim(res, 200, { data: isi, halaman, per_halaman: perHalaman, total: semua.length });
+    }
+    if (req.method === 'POST') {
+      const data = await bacaJson(req, res);
+      if (!data) return;
+      const salah = periksa(data, true);
+      if (salah.length) return gagal(res, 422, 'data_tidak_valid', salah.join(', '));
+      const baru = { id: idBerikut++, nama: data.nama.trim(), harga: data.harga };
+      produk.set(baru.id, baru);
+      return kirim(res, 201, baru, { Location: `/produk/${baru.id}` });
+    }
+    return gagal(res, 405, 'method_tidak_didukung', `${req.method} nggak didukung di /produk`, { Allow: 'GET, POST' });
+  }
+
+  if (!['GET', 'PATCH', 'DELETE'].includes(req.method)) {
+    return gagal(res, 405, 'method_tidak_didukung', `${req.method} nggak didukung di /produk/${id}`, { Allow: 'GET, PATCH, DELETE' });
+  }
+  const item = produk.get(id);
+  if (!item) return gagal(res, 404, 'produk_tidak_ada', `Produk ${id} nggak ada`);
+  if (req.method === 'GET') return kirim(res, 200, item);
+  if (req.method === 'DELETE') {
+    produk.delete(id);
+    return res.writeHead(204).end();
+  }
+  const data = await bacaJson(req, res);
+  if (!data) return;
+  const salah = periksa(data, false);
+  if (salah.length) return gagal(res, 422, 'data_tidak_valid', salah.join(', '));
+  if ('nama' in data) item.nama = data.nama.trim();
+  if ('harga' in data) item.harga = data.harga;
+  kirim(res, 200, item);
+}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+## Satu putaran CRUD
+
+Create, read, update, delete. Mulai dari menambah produk:
+
+```bash
+curl -i -H 'Content-Type: application/json' \
+  -d '{"nama":"Kopi Toraja 250 g","harga":92000}' \
+  http://localhost:3000/produk
+```
+
+```text
+HTTP/1.1 201 Created
+Content-Type: application/json
+Content-Length: 50
+Location: /produk/7
+Date: Fri, 11 Dec 2026 13:40:59 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":7,"nama":"Kopi Toraja 250 g","harga":92000}
+```
+
+Status `201 Created` memberi tahu client bahwa resource baru udah dibuat, dan header `Location` menunjukkan alamatnya. Client nggak perlu menebak id yang dipakai server. Sisanya ambil, ubah harga, hapus, lalu ambil lagi:
+
+```bash
+curl http://localhost:3000/produk/7
+curl -X PATCH -H 'Content-Type: application/json' -d '{"harga":89000}' http://localhost:3000/produk/7
+curl -i -X DELETE http://localhost:3000/produk/7
+curl http://localhost:3000/produk/7
+```
+
+```text
+{"id":7,"nama":"Kopi Toraja 250 g","harga":92000}
+{"id":7,"nama":"Kopi Toraja 250 g","harga":89000}
+HTTP/1.1 204 No Content
+Date: Fri, 11 Dec 2026 13:40:59 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":{"kode":"produk_tidak_ada","pesan":"Produk 7 nggak ada"}}
+```
+
+PATCH cuma mengubah field yang dikirim, jadi `nama` tetap utuh. DELETE menjawab `204 No Content` tanpa body, dan GET setelahnya mendapat error `produk_tidak_ada` dengan status 404.
+
+## Error yang konsisten
+
+Sekarang coba tiga kesalahan yang paling sering dibuat client: produk tanpa harga, id yang nggak ada, dan method yang nggak didukung.
+
+```bash
+curl -w 'status %{http_code}\n' -H 'Content-Type: application/json' -d '{"nama":"Teh Hijau"}' http://localhost:3000/produk
+curl -w 'status %{http_code}\n' http://localhost:3000/produk/99
+curl -i -X PUT http://localhost:3000/produk/1
+```
+
+```text
+{"error":{"kode":"data_tidak_valid","pesan":"harga harus bilangan bulat positif"}}
+status 422
+{"error":{"kode":"produk_tidak_ada","pesan":"Produk 99 nggak ada"}}
+status 404
+HTTP/1.1 405 Method Not Allowed
+Content-Type: application/json
+Content-Length: 85
+Allow: GET, PATCH, DELETE
+Date: Fri, 11 Dec 2026 13:41:00 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"error":{"kode":"method_tidak_didukung","pesan":"PUT nggak didukung di /produk/1"}}
+```
+
+`422` dipakai untuk JSON yang formatnya benar tapi isinya melanggar aturan, beda dengan `400` untuk body yang bahkan nggak bisa di-parse. Response `405` menyertakan header `Allow` berisi method yang diterima, jadi client tahu harus memakai apa.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Endpoint buatan agent biasanya lolos di jalur sukses. Sebelum memercayainya, kirim tiga request yang salah dan cek status serta body-nya:
+
+- Field wajib hilang: `curl -i -H 'Content-Type: application/json' -d '{}' http://localhost:3000/produk` harus dapat 422, bukan 201 atau 500.
+- Id yang nggak ada: `curl -i http://localhost:3000/produk/99999` harus dapat 404 dengan bentuk error yang sama.
+- Method yang salah: `curl -i -X PUT http://localhost:3000/produk/1` harus dapat 405 dengan header `Allow`.
+
+Setelah itu, kirim satu request yang valid lagi untuk memastikan server-nya nggak ikut mati.
+</Aside>
+
+## Pagination
+
+Daftar produk yang panjang dikirim per halaman lewat query parameter. Server ini memakai `halaman` dan `per_halaman`, dan ikut mengirim `total` supaya client bisa menghitung jumlah halaman:
+
+```bash
+curl 'http://localhost:3000/produk?halaman=2&per_halaman=2'
+```
+
+```text
+{"data":[{"id":3,"nama":"Gula Aren 500 g","harga":30000},{"id":4,"nama":"Cokelat Bubuk 200 g","harga":45000}],"halaman":2,"per_halaman":2,"total":6}
+```
+
+URL-nya perlu diberi tanda kutip, karena tanpa kutip shell membaca `&` sebagai perintah untuk menjalankan curl di background. Pagination dengan nomor halaman gampang dibuat, tapi item bisa tergeser kalau ada data baru masuk di antara dua request. API besar sering memakai cursor, misalnya `?setelah=6`, yang menunjuk item terakhir yang udah diterima client.
+
+## Ringkasan
+
+- URL menyebut resource (`/produk`, `/produk/7`), dan method menentukan aksinya.
+- Tambah data dijawab `201` plus `Location`, hapus dijawab `204` tanpa body.
+- Error memakai satu bentuk JSON yang sama, dengan status yang tepat: `400` untuk JSON rusak, `404` untuk resource yang nggak ada, `405` plus `Allow` untuk method yang salah, dan `422` untuk data yang melanggar aturan.
+- Daftar panjang dibagi lewat query parameter seperti `halaman` dan `per_halaman`, atau cursor kalau datanya sering berubah.

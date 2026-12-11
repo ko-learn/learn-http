@@ -1,0 +1,165 @@
+---
+title: Rate Limit dan Retry
+description: Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Aplikasi kasir yang kena bug bisa mengirim request daftar produk ratusan kali per detik dan membuat server toko kewalahan. Karena itu banyak API membatasi jumlah request tiap client dalam selang waktu tertentu, dan client yang baik tahu cara menunggu sebelum mencoba lagi.
+
+## 429 dan Retry-After
+
+Server di bawah memakai fixed window: tiap alamat client boleh mengirim 3 request per 10 detik ke `/produk`. Jendela waktunya mulai dihitung dari request pertama. Server ini juga punya `/stok` yang sengaja gagal dua kali dari tiap tiga request, dan `/lambat` yang baru menjawab setelah 3 detik. Keduanya dipakai di bagian berikutnya.
+
+```js title="server.js"
+import { createServer } from 'node:http';
+
+const BATAS = 3;
+const JENDELA = 10_000;
+const pemakaian = new Map();
+let requestStok = 0;
+
+createServer((req, res) => {
+  if (req.url === '/produk') {
+    const sekarang = Date.now();
+    const alamat = req.socket.remoteAddress;
+    let catatan = pemakaian.get(alamat);
+    if (!catatan || sekarang - catatan.mulai >= JENDELA) {
+      catatan = { mulai: sekarang, jumlah: 0 };
+      pemakaian.set(alamat, catatan);
+    }
+    catatan.jumlah++;
+    const sisaDetik = Math.ceil((catatan.mulai + JENDELA - sekarang) / 1000);
+    res.setHeader('X-RateLimit-Limit', BATAS);
+    res.setHeader('X-RateLimit-Remaining', Math.max(0, BATAS - catatan.jumlah));
+    res.setHeader('X-RateLimit-Reset', sisaDetik);
+    if (catatan.jumlah > BATAS) {
+      res.statusCode = 429;
+      res.setHeader('Retry-After', sisaDetik);
+      return res.end('Terlalu banyak request, coba lagi nanti\n');
+    }
+    return res.end('Daftar produk\n');
+  }
+
+  if (req.url === '/stok') {
+    requestStok++;
+    if (requestStok % 3 !== 0) {
+      res.statusCode = 503;
+      return res.end('Gudang lagi sibuk\n');
+    }
+    return res.end('Stok kopi: 12\n');
+  }
+
+  if (req.url === '/lambat') {
+    setTimeout(() => res.end('Akhirnya selesai\n'), 3000);
+    return;
+  }
+
+  res.statusCode = 404;
+  res.end();
+}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+Kirim empat request berturut-turut, lalu lihat response kelima secara lengkap:
+
+```bash
+for i in 1 2 3 4; do
+  curl -s -o /dev/null -w "request $i: %{http_code}\n" http://localhost:3000/produk
+done
+curl -i http://localhost:3000/produk
+```
+
+```text
+request 1: 200
+request 2: 200
+request 3: 200
+request 4: 429
+HTTP/1.1 429 Too Many Requests
+X-RateLimit-Limit: 3
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 10
+Retry-After: 10
+Date: Fri, 11 Dec 2026 13:44:30 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 40
+
+Terlalu banyak request, coba lagi nanti
+```
+
+Request keempat langsung dapat `429 Too Many Requests`. Header `Retry-After: 10` bilang berapa detik client harus menunggu. Header `X-RateLimit-*` belum punya standar resmi, tapi banyak API memakai nama yang mirip untuk memberi tahu batas, sisa jatah, dan kapan jatahnya pulih. Sebagian API mengisi `X-RateLimit-Reset` dengan jumlah detik kayak di sini, sebagian lagi dengan Unix timestamp, jadi baca dokumentasi API yang kamu pakai. API LLM juga menjawab 429 kalau batas request atau token per menitnya terlampaui, jadi pola di bab ini langsung terpakai di sana.
+
+## Retry dengan exponential backoff
+
+Client yang dapat 429 atau 503 sebaiknya menunggu, lalu mencoba lagi dengan jeda yang makin panjang: 200 ms, 400 ms, 800 ms, dan seterusnya. Pola ini disebut exponential backoff. Kalau server mengirim `Retry-After`, angka itu yang dipakai.
+
+```js
+const tunggu = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
+const BISA_DIULANG = [429, 502, 503, 504];
+
+async function ambil(url, maksPercobaan = 4) {
+  for (let percobaan = 1; ; percobaan++) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    if (!BISA_DIULANG.includes(res.status) || percobaan === maksPercobaan) return res;
+
+    const retryAfter = Number(res.headers.get('retry-after'));
+    const jeda = retryAfter > 0 ? retryAfter * 1000 : 200 * 2 ** (percobaan - 1);
+    console.log(`percobaan ${percobaan}: ${res.status}, coba lagi dalam ${jeda} ms`);
+    await tunggu(jeda);
+  }
+}
+
+const res = await ambil('http://localhost:3000/stok');
+console.log(`hasil: ${res.status} ${(await res.text()).trim()}`);
+```
+
+```text
+percobaan 1: 503, coba lagi dalam 200 ms
+percobaan 2: 503, coba lagi dalam 400 ms
+hasil: 200 Stok kopi: 12
+```
+
+Di kode sungguhan, jedanya perlu ditambah angka acak (jitter), misalnya `jeda * (0.5 + Math.random())`. Tanpa jitter, seribu client yang gagal di detik yang sama bakal mencoba lagi di detik yang sama juga, dan server yang baru pulih langsung tumbang lagi. Contoh di atas sengaja tanpa jitter supaya output-nya selalu sama.
+
+## Kapan boleh retry
+
+Mengulang request cuma masuk akal kalau kegagalannya sementara dan request-nya aman diulang:
+
+- Status 429, 502, 503, 504, atau error jaringan dan timeout layak dicoba lagi. Status 400, 401, 404, atau 422 nggak bakal berubah walaupun diulang seratus kali.
+- GET, PUT, dan DELETE bersifat [idempoten](../../dasar/method/), jadi mengulangnya nggak menambah efek. POST bisa membuat pesanan dobel, kecuali API-nya menerima header kayak `Idempotency-Key` yang membuat server mengenali request ulangan.
+- Batasi jumlah percobaan. Client yang mengulang tanpa henti justru ikut membuat server kewalahan.
+
+<Aside type="caution">
+Timeout pada POST nggak berarti request-nya gagal. Bisa jadi server udah membuat pesanan, cuma response-nya yang telat. Mengulang POST tanpa `Idempotency-Key` di situasi ini bisa menagih pembeli dua kali.
+</Aside>
+
+## Timeout dengan AbortSignal
+
+Tanpa batas waktu, `fetch` bisa menunggu sangat lama kalau server macet. `AbortSignal.timeout(ms)` membatalkan request setelah waktunya habis:
+
+```js
+try {
+  await fetch('http://localhost:3000/lambat', { signal: AbortSignal.timeout(500) });
+} catch (err) {
+  console.log(`${err.name}: ${err.message}`);
+}
+```
+
+```text
+TimeoutError: The operation was aborted due to timeout
+```
+
+Endpoint `/lambat` butuh 3 detik, jadi request-nya dibatalkan di 500 ms. Error dengan nama `TimeoutError` ini termasuk kegagalan sementara, jadi untuk request yang idempoten kamu bisa menangkapnya di dalam loop retry tadi.
+
+## Ringkasan
+
+- `429 Too Many Requests` menandakan batas request terlampaui, dan `Retry-After` memberi tahu berapa lama client harus menunggu.
+- Header `X-RateLimit-*` dipakai banyak API untuk menunjukkan batas dan sisa jatah, tapi format persisnya beda-beda.
+- Retry dengan exponential backoff plus jitter, batasi jumlah percobaannya, dan pakai `Retry-After` kalau ada.
+- Ulangi cuma kegagalan sementara (429, 5xx tertentu, error jaringan) pada request yang idempoten, dan selalu pasang timeout lewat `AbortSignal.timeout`.

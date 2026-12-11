@@ -1,0 +1,140 @@
+---
+title: HTTP/1.1, HTTP/2, dan HTTP/3
+description: Keep-alive dan head-of-line blocking di HTTP/1.1, multiplexing di HTTP/2, QUIC di HTTP/3, dan seberapa banyak kode aplikasimu perlu berubah.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Semua server di bab-bab sebelumnya bicara HTTP/1.1, padahal saat kamu membuka situs besar lewat browser, kemungkinan besar yang dipakai HTTP/2 atau HTTP/3. Method, header, dan status code-nya tetap sama, yang berubah cara pesan-pesan itu diangkut lewat jaringan.
+
+## HTTP/1.1 dan keep-alive
+
+Server berikut menjalankan satu handler yang sama di dua port: HTTP/1.1 di 3000 dan HTTP/2 di 3001. `/lambat` baru menjawab setelah 500 ms, sementara `/cepat` langsung menjawab.
+
+```js title="server.js"
+import http from 'node:http';
+import http2 from 'node:http2';
+
+function handler(req, res) {
+  const jeda = req.url === '/lambat' ? 500 : 0;
+  setTimeout(() => res.end(`${req.url.slice(1)}, HTTP/${req.httpVersion}\n`), jeda);
+}
+
+http.createServer(handler).listen(3000, () => {
+  http2.createServer(handler).listen(3001, () => {
+    console.log('HTTP/1.1 di port 3000, HTTP/2 di port 3001');
+  });
+});
+```
+
+```text
+HTTP/1.1 di port 3000, HTTP/2 di port 3001
+```
+
+Membuka koneksi TCP baru untuk setiap request itu mahal, apalagi ditambah handshake TLS. HTTP/1.1 menjaga koneksi tetap terbuka (keep-alive) supaya bisa dipakai request berikutnya. curl memperlihatkannya kalau kamu memberi dua URL sekaligus:
+
+```bash
+curl -w 'koneksi baru: %{num_connects}, versi: %{http_version}\n' \
+  http://localhost:3000/cepat http://localhost:3000/cepat
+```
+
+```text
+cepat, HTTP/1.1
+koneksi baru: 1, versi: 1.1
+cepat, HTTP/1.1
+koneksi baru: 0, versi: 1.1
+```
+
+Request kedua memakai ulang koneksi pertama, jadi `num_connects`-nya 0.
+
+## Head-of-line blocking
+
+Masalahnya, satu koneksi HTTP/1.1 cuma melayani satu request dalam satu waktu. Response HTTP/1.1 juga nggak membawa label request mana yang dijawabnya, jadi walaupun client mengirim dua request sekaligus (pipelining), response-nya wajib kembali sesuai urutan. Program ini mengirim `/lambat` lalu `/cepat` di satu koneksi lewat `node:net`:
+
+```js
+import { connect } from 'node:net';
+
+const mulai = Date.now();
+const soket = connect(3000, 'localhost', () => {
+  soket.write(
+    'GET /lambat HTTP/1.1\r\nHost: localhost\r\n\r\n' +
+      'GET /cepat HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
+  );
+});
+soket.on('data', (potongan) => {
+  for (const [, isi] of potongan.toString().matchAll(/\r\n\r\n(.+)\n/g)) {
+    const lewat = Date.now() - mulai >= 500 ? 'setelah' : 'sebelum';
+    console.log(`${isi} tiba ${lewat} 500 ms`);
+  }
+});
+```
+
+```text
+lambat, HTTP/1.1 tiba setelah 500 ms
+cepat, HTTP/1.1 tiba setelah 500 ms
+```
+
+Response `/cepat` sebenarnya bisa langsung dikirim, tapi terpaksa antre di belakang `/lambat`. Inilah head-of-line blocking. Browser mengakalinya dengan membuka beberapa koneksi paralel ke host yang sama, biasanya sekitar enam.
+
+## HTTP/2: banyak stream di satu koneksi
+
+HTTP/2 memecah pesan menjadi frame biner kecil, dan setiap frame diberi nomor stream. Karena tiap potongan jelas milik request yang mana, banyak request bisa berjalan bersamaan di satu koneksi (multiplexing) dan response-nya boleh selesai dalam urutan apa pun. Header juga dikompres dengan HPACK, sehingga header yang berulang, kayak cookie dan user-agent, nggak dikirim penuh setiap kali.
+
+curl di sebagian sistem belum mendukung HTTP/2, jadi client di bawah memakai modul `node:http2`. Dua request dikirim di satu koneksi, dengan urutan yang sama kayak tadi:
+
+```js
+import http2 from 'node:http2';
+
+const sesi = http2.connect('http://localhost:3001');
+const minta = (path) =>
+  new Promise((selesai) => {
+    const stream = sesi.request({ ':path': path });
+    let isi = '';
+    stream.setEncoding('utf8');
+    stream.on('data', (data) => (isi += data));
+    stream.on('end', () => {
+      console.log(isi.trim());
+      selesai();
+    });
+  });
+
+await Promise.all([minta('/lambat'), minta('/cepat')]);
+sesi.close();
+```
+
+```text
+cepat, HTTP/2.0
+lambat, HTTP/2.0
+```
+
+Kali ini `/cepat` selesai duluan. Node melaporkan versinya sebagai `2.0`, walaupun nama resminya HTTP/2. Kalau `curl --version` milikmu memuat `HTTP2` di baris `Features`, server ini juga bisa dicoba dengan `curl --http2-prior-knowledge http://localhost:3001/cepat`, yang menjawab `cepat, HTTP/2.0`.
+
+<Aside type="note">
+Contoh ini memakai HTTP/2 tanpa TLS (h2c). Browser cuma mau memakai HTTP/2 lewat HTTPS, dan versinya disepakati saat handshake TLS lewat ALPN: client menawarkan `h2` dan `http/1.1`, lalu server memilih salah satu.
+</Aside>
+
+## HTTP/3 dan QUIC
+
+HTTP/2 masih berjalan di atas TCP, dan TCP mengantarkan data sesuai urutan. Satu paket yang hilang menahan semua stream sampai paket itu dikirim ulang, jadi head-of-line blocking pindah ke lapisan bawah. HTTP/3 berjalan di atas QUIC, protokol di atas UDP yang membawa TLS 1.3 di dalamnya dan mengurus tiap stream secara terpisah. Koneksinya juga lebih cepat terbentuk dan bisa bertahan saat ponsel berpindah dari Wi-Fi ke data seluler.
+
+Kamu bisa mengecek versi yang dipakai situs sungguhan dengan curl, asal baris `Features` tadi memuat `HTTP2`, dan untuk percobaan kedua juga `HTTP3`:
+
+```bash title="Terminal"
+curl -sI --http2 https://example.com | head -n 1
+curl -sI --http3 https://example.com | head -n 1
+```
+
+Kalau server dan curl-mu sama-sama mendukung, baris pertamanya diawali `HTTP/2` atau `HTTP/3`.
+
+## Apa yang berubah buat kode aplikasi
+
+Hampir nggak ada. Handler di `server.js` tadi melayani dua versi tanpa diubah sedikit pun. Perbedaannya ada di bawah: HTTP/2 memakai pseudo-header kayak `:path` dan `:status`, nama header selalu huruf kecil, dan header khusus koneksi seperti `Connection` dan `Keep-Alive` dilarang. Di production, HTTP/2 dan HTTP/3 biasanya diurus reverse proxy atau CDN, sementara aplikasi di belakangnya tetap menerima HTTP/1.1.
+
+## Ringkasan
+
+- HTTP/1.1 memakai ulang koneksi lewat keep-alive, tapi satu koneksi cuma melayani satu response dalam satu waktu, dan response yang lambat menahan yang lain.
+- HTTP/2 mengirim frame biner bernomor stream, jadi banyak request bisa berjalan bersamaan di satu koneksi, dengan header yang dikompres.
+- HTTP/3 pindah ke QUIC di atas UDP, sehingga paket yang hilang cuma menahan stream-nya sendiri.
+- Method, header, dan status code tetap sama di semua versi, jadi kode aplikasi nyaris nggak berubah.

@@ -1,0 +1,168 @@
+---
+title: Autentikasi
+description: Cara server mengenali pengirim request lewat Basic auth, Bearer token, dan API key, plus beda status 401 dan 403.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Halaman admin toko cuma boleh dibuka pemiliknya, dan laporan penjualan cuma boleh diambil aplikasi yang kamu izinkan. Sebelum memutuskan boleh atau nggak, server harus tahu dulu siapa yang mengirim request, dan langkah itu disebut autentikasi.
+
+## Basic auth
+
+Cara paling sederhana buat mengirim identitas di HTTP namanya Basic auth: username dan password ditempel di header `Authorization` di setiap request. Server di bawah melindungi `/admin` dengan cara itu, dan `/laporan` dengan token yang dibahas di bagian berikutnya.
+
+```js title="server.js"
+import { createServer } from 'node:http';
+
+const ADMIN = 'admin:rahasia';
+// Di aplikasi sungguhan, daftar token ini disimpan di database.
+const token = new Map([
+  ['tok_pemilik_81c2', { nama: 'Rani', peran: 'pemilik' }],
+  ['tok_kasir_3f9a', { nama: 'Budi', peran: 'kasir' }],
+]);
+
+function tolak(res, status, pesan, tantangan) {
+  res.statusCode = status;
+  if (tantangan) res.setHeader('WWW-Authenticate', tantangan);
+  res.end(`${pesan}\n`);
+}
+
+createServer((req, res) => {
+  const [skema, nilai] = (req.headers.authorization ?? '').split(' ');
+
+  if (req.url === '/admin') {
+    const isi = skema === 'Basic' ? Buffer.from(nilai ?? '', 'base64').toString() : '';
+    if (isi !== ADMIN) return tolak(res, 401, 'Butuh username dan password', 'Basic realm="Admin Toko"');
+    return res.end('Selamat datang di halaman admin\n');
+  }
+
+  if (req.url === '/laporan') {
+    const pemegang = skema === 'Bearer' ? token.get(nilai) : undefined;
+    if (!pemegang) return tolak(res, 401, 'Token nggak ada atau nggak valid', 'Bearer realm="toko"');
+    if (pemegang.peran !== 'pemilik') return tolak(res, 403, `${pemegang.nama} nggak boleh melihat laporan`);
+    return res.end('Omzet hari ini: Rp4.250.000\n');
+  }
+
+  tolak(res, 404, 'Halaman nggak ada');
+}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+Tanpa kredensial, server menjawab `401 Unauthorized` plus header `WWW-Authenticate` yang memberi tahu client skema login yang diterima. Browser yang menerima skema `Basic` langsung memunculkan dialog username dan password. Spesifikasi HTTP sebenarnya mewajibkan header ini di setiap 401. Login lewat form dan cookie nggak punya skema resmi untuk diisikan ke sana, jadi server di bab [Cookie dan Session](../cookie-session/), seperti banyak aplikasi web lain, mengirim 401 tanpa `WWW-Authenticate`.
+
+```bash
+curl -i http://localhost:3000/admin
+```
+
+```text
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Basic realm="Admin Toko"
+Date: Fri, 11 Dec 2026 13:34:53 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 28
+
+Butuh username dan password
+```
+
+Di curl, opsi `-u` yang mengisi header `Authorization` buat kamu:
+
+```bash
+curl -u admin:rahasia http://localhost:3000/admin
+```
+
+```text
+Selamat datang di halaman admin
+```
+
+## Base64 cuma encoding
+
+Nilai yang dibuat `-u` berisi teks `admin:rahasia` yang di-encode ke base64. Encoding beda dengan enkripsi, karena siapa pun bisa membaliknya tanpa kunci apa pun:
+
+```js
+const header = 'Basic ' + Buffer.from('admin:rahasia').toString('base64');
+console.log(header);
+
+const isi = Buffer.from(header.split(' ')[1], 'base64').toString();
+console.log(isi);
+```
+
+```text
+Basic YWRtaW46cmFoYXNpYQ==
+admin:rahasia
+```
+
+Header hasil encode itu juga bisa dipakai ulang mentah-mentah oleh siapa pun yang sempat melihatnya:
+
+```bash
+curl -H 'Authorization: Basic YWRtaW46cmFoYXNpYQ==' http://localhost:3000/admin
+```
+
+```text
+Selamat datang di halaman admin
+```
+
+Makanya Basic auth, dan sebenarnya semua kredensial yang dikirim lewat header, cuma aman di atas [HTTPS](../https-tls/).
+
+## Bearer token dan API key
+
+API biasanya memakai token: string acak yang diberikan server setelah login atau dibuat lewat dashboard, lalu dikirim lewat `Authorization: Bearer <token>`. "Bearer" artinya pemegang, dan memang begitu cara kerjanya: siapa pun yang memegang token dianggap pemiliknya. API key bekerja dengan cara serupa. Sebagian API memakai header `Authorization` juga, sebagian lagi header sendiri kayak `X-API-Key`.
+
+```bash
+curl -i http://localhost:3000/laporan
+curl -H 'Authorization: Bearer tok_pemilik_81c2' http://localhost:3000/laporan
+```
+
+```text
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer realm="toko"
+Date: Fri, 11 Dec 2026 13:34:54 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 33
+
+Token nggak ada atau nggak valid
+Omzet hari ini: Rp4.250.000
+```
+
+Token kayak gini beda dengan session dari bab [Cookie dan Session](../cookie-session/). Cookie session dikirim browser secara otomatis dan datanya tersimpan di server, jadi session gampang dicabut. Token harus ditempel sendiri oleh client di setiap request, dan cocok buat aplikasi mobile, aplikasi kasir, atau server lain yang memanggil API-mu. Ada juga token yang membawa datanya sendiri plus tanda tangan, misalnya JWT. Server bisa memeriksanya tanpa membuka database, tapi token kayak gitu susah dicabut sebelum kedaluwarsa.
+
+## 401 atau 403
+
+`401` artinya server belum tahu siapa kamu, karena kredensialnya kosong atau salah. Kalau server udah tahu siapa kamu tapi kamu memang nggak punya izin, jawabannya `403 Forbidden`. Token Budi di bawah valid, hanya saja laporan cuma untuk pemilik:
+
+```bash
+curl -i -H 'Authorization: Bearer tok_kasir_3f9a' http://localhost:3000/laporan
+```
+
+```text
+HTTP/1.1 403 Forbidden
+Date: Fri, 11 Dec 2026 13:34:54 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 33
+
+Budi nggak boleh melihat laporan
+```
+
+Login ulang menolong client yang dapat 401, tapi nggak ada gunanya buat 403. Mengirim token yang sama berkali-kali juga nggak bakal mengubah jawabannya.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Saat agent menambahkan API key ke kode, cek tiga hal ini:
+
+- Kuncinya dibaca dari environment variable, misalnya `process.env.TOKO_API_KEY`. Jalankan `git grep -n "tok_"` dengan awalan kuncimu, dan hasilnya harus kosong.
+- `git check-ignore .env` harus mencetak `.env`. Kalau output-nya kosong, file berisi kunci itu bakal ikut ter-commit.
+- Cari log yang mencetak header, misalnya dengan `grep -rn "console.log(req.headers" .`. Header `Authorization` yang masuk log sama bocornya dengan kunci yang di-commit.
+</Aside>
+
+## Ringkasan
+
+- `401` berarti server belum tahu siapa kamu, `403` berarti server tahu tapi izinnya nggak ada.
+- Response 401 membawa `WWW-Authenticate` yang menyebut skema login yang diterima, misalnya `Basic` atau `Bearer`.
+- Basic auth mengirim `username:password` dalam base64 yang gampang dibalik, jadi wajib lewat HTTPS.
+- Bearer token dan API key bekerja kayak kunci rumah: siapa pun yang memegangnya bisa masuk. Session cocok untuk browser, token untuk client lain.

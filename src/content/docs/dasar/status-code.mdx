@@ -1,0 +1,157 @@
+---
+title: Status Code
+description: Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Aplikasi toko menampilkan "Gagal memuat pesanan", dan kamu perlu tahu siapa yang salah: request dari aplikasinya, izin penggunanya, atau server-nya sendiri. Petunjuk pertamanya ada di tiga digit pada baris pertama response.
+
+## Lima kelas
+
+Digit pertama menentukan kelasnya. `1xx` berisi informasi sementara dan jarang kamu lihat langsung. `2xx` berarti berhasil, `3xx` menyuruh client pergi ke tempat lain, `4xx` menandakan kesalahan di sisi request, dan `5xx` berarti server gagal menjalankan request yang sebenarnya sah. Node menyimpan nama resmi tiap kode di `STATUS_CODES`:
+
+```js
+import { STATUS_CODES } from 'node:http';
+
+const kode = [200, 201, 204, 301, 302, 304, 307, 308, 400, 401, 403, 404, 409, 422, 429, 500, 502, 503];
+for (const k of kode) console.log(k, STATUS_CODES[k]);
+```
+
+```text
+200 OK
+201 Created
+204 No Content
+301 Moved Permanently
+302 Found
+304 Not Modified
+307 Temporary Redirect
+308 Permanent Redirect
+400 Bad Request
+401 Unauthorized
+403 Forbidden
+404 Not Found
+409 Conflict
+422 Unprocessable Entity
+429 Too Many Requests
+500 Internal Server Error
+502 Bad Gateway
+503 Service Unavailable
+```
+
+Beberapa butuh penjelasan lebih dari namanya. `201` dipakai setelah data baru dibuat, dan `204` untuk sukses tanpa body. `304` artinya salinan di cache client masih berlaku, topik bab [Caching](../../api/caching/). `401` berarti client belum membuktikan siapa dirinya, sementara `403` berarti identitasnya sudah jelas tapi aksesnya ditolak. `409` menandakan bentrok dengan keadaan data, misalnya membatalkan pesanan yang sudah dikirim. `422` dipakai saat format request benar tapi isinya melanggar aturan; Node masih memakai nama lamanya, padahal spesifikasi HTTP terbaru menyebutnya Unprocessable Content. `429` muncul kalau client mengirim terlalu banyak request. `502` biasanya datang dari proxy yang menerima jawaban rusak dari server di belakangnya, dan `503` berarti layanannya sedang kewalahan atau dalam perawatan.
+
+## Mengecek banyak path sekaligus
+
+Server ini menjawab tiap path dengan kode yang berbeda, termasuk tiga path yang memindahkan client ke alamat lain:
+
+```js title="server.js"
+import http from 'node:http';
+import { text } from 'node:stream/consumers';
+
+const pindah = {
+  '/toko-lama': [301, '/produk'],
+  '/checkout-lama': [302, '/checkout'],
+  '/checkout-baru': [307, '/checkout'],
+};
+
+const server = http.createServer(async (req, res) => {
+  const body = await text(req);
+  const jawab = (status, isi) => {
+    res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(isi + '\n');
+  };
+
+  if (pindah[req.url]) {
+    const [status, tujuan] = pindah[req.url];
+    res.writeHead(status, { Location: tujuan });
+    return res.end();
+  }
+  if (req.url === '/') return jawab(200, 'Selamat datang di toko kopi');
+  if (req.url === '/produk') return jawab(200, 'Kopi Gayo, Kopi Toraja, Kopi Kintamani');
+  if (req.url === '/checkout') return jawab(200, `checkout menerima ${req.method} dengan body "${body}"`);
+  if (req.url === '/admin') return jawab(403, 'Halaman ini khusus admin');
+  if (req.url === '/rusak') return jawab(500, 'Ada yang salah di server');
+  jawab(404, 'Halaman nggak ditemukan');
+});
+
+server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+Opsi `-w` mencetak informasi tentang transfer setelah selesai, dan `%{http_code}` berisi status code-nya. Body tiap jawaban dibuang ke `/dev/null` dengan `-o`, jadi layar cuma berisi hasil `-w`:
+
+```bash
+for path in / /produk /admin /hilang /rusak; do
+  curl -s -o /dev/null -w "%{http_code} $path\n" "http://localhost:3000$path"
+done
+```
+
+```text
+200 /
+200 /produk
+403 /admin
+404 /hilang
+500 /rusak
+```
+
+## Redirect dan curl -L
+
+Kode `3xx` datang bersama header `Location` berisi alamat tujuannya. curl nggak mengikutinya kecuali diminta:
+
+```bash
+curl -i http://localhost:3000/toko-lama
+```
+
+```text
+HTTP/1.1 301 Moved Permanently
+Location: /produk
+Date: Fri, 11 Dec 2026 13:41:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+```
+
+Dengan `-L`, curl mengirim request baru ke alamat di `Location` dan menampilkan hasil akhirnya:
+
+```bash
+curl -L http://localhost:3000/toko-lama
+```
+
+```text
+Kopi Gayo, Kopi Toraja, Kopi Kintamani
+```
+
+Kenapa ada dua pasang kode untuk hal yang mirip? `301` dan `302` lahir duluan, dan browser terbiasa mengubah `POST` jadi `GET` saat mengikutinya. curl meniru kebiasaan itu. `307` dan `308` dibuat belakangan dengan janji bahwa method dan body nggak berubah. Bedanya kelihatan kalau pesanan dikirim ke dua alamat lama:
+
+```bash
+curl -L -d 'produk=7' http://localhost:3000/checkout-lama
+curl -L -d 'produk=7' http://localhost:3000/checkout-baru
+```
+
+```text
+checkout menerima GET dengan body ""
+checkout menerima POST dengan body "produk=7"
+```
+
+Lewat `302`, body pesanannya hilang di tengah jalan. Kalau endpoint yang menerima `POST` dipindah, pakai `307` untuk pindah sementara atau `308` untuk pindah permanen.
+
+## Memilih kode yang tepat
+
+Saat merancang API, tanyakan siapa yang perlu bertindak. Kalau request-nya yang salah, misalnya JSON rusak (`400`) atau jumlah pesanan nol (`422`), client harus memperbaikinya sebelum mencoba lagi. Kalau server-nya yang gagal, client boleh mencoba lagi nanti tanpa mengubah apa pun. Kode yang jujur membantu semua pihak: aplikasi bisa menampilkan pesan yang sesuai, dan sistem monitoring bisa menghitung error dari angka `5xx`.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+API buatan agent kadang menjawab kesalahan dengan `200` dan body seperti `{"error": "..."}`. Cari tempat body error itu dibuat, misalnya dengan `grep -rn "error:" .`, dan pastikan status di baris yang sama atau di dekatnya `4xx` atau `5xx`. Kalau agent memindahkan endpoint yang menerima `POST`, kirim `curl -L -d 'produk=7'` ke alamat lamanya. Jawaban yang menyebut `GET` atau body kosong berarti redirect-nya masih `301` atau `302`.
+</Aside>
+
+## Ringkasan
+
+- Digit pertama status code menunjukkan kelasnya: `2xx` berhasil, `3xx` pindah, `4xx` salah di request, `5xx` gagal di server.
+- `401` berarti belum terautentikasi, `403` berarti nggak berhak, dan `422` berarti formatnya benar tapi isinya ditolak.
+- Redirect membawa header `Location`. curl baru mengikutinya dengan `-L`, dan cuma `307` atau `308` yang menjamin `POST` tetap `POST`.
+- `-w '%{http_code}\n'` menampilkan status code saja, cocok buat mengecek banyak path di skrip.

@@ -1,0 +1,169 @@
+---
+title: Method
+description: GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Alamat `/pesanan` di toko dipakai buat dua hal: melihat daftar pesanan dan membuat pesanan baru. Server membedakan keduanya dari kata pertama di request line, yaitu method.
+
+## Satu URL, beberapa method
+
+Server ini menyimpan pesanan di memori. `GET` dan `HEAD` ke `/pesanan` mengembalikan daftar, `POST` membuat pesanan baru, dan `DELETE` ke `/pesanan/1` menghapus pesanan nomor 1. Method lain dijawab `405 Method Not Allowed`, lengkap dengan header `Allow` yang menyebut method yang boleh dipakai.
+
+```js title="server.js"
+import http from 'node:http';
+import { text } from 'node:stream/consumers';
+
+const pesanan = new Map();
+let idTerakhir = 0;
+
+function kirimJson(res, status, data) {
+  const body = JSON.stringify(data) + '\n';
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Content-Length': Buffer.byteLength(body),
+  });
+  res.end(body);
+}
+
+const server = http.createServer(async (req, res) => {
+  const body = await text(req);
+
+  if (req.url === '/pesanan') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      return kirimJson(res, 200, [...pesanan.values()]);
+    }
+    if (req.method === 'POST') {
+      const data = new URLSearchParams(body);
+      const baru = { id: ++idTerakhir, produk: Number(data.get('produk')), jumlah: Number(data.get('jumlah')) };
+      pesanan.set(baru.id, baru);
+      return kirimJson(res, 201, baru);
+    }
+    res.writeHead(req.method === 'OPTIONS' ? 204 : 405, { Allow: 'GET, HEAD, POST, OPTIONS' });
+    return res.end();
+  }
+
+  const cocok = req.url.match(/^\/pesanan\/(\d+)$/);
+  if (cocok && pesanan.has(Number(cocok[1]))) {
+    const id = Number(cocok[1]);
+    if (req.method === 'GET' || req.method === 'HEAD') return kirimJson(res, 200, pesanan.get(id));
+    if (req.method === 'DELETE') {
+      pesanan.delete(id);
+      res.writeHead(204);
+      return res.end();
+    }
+    res.writeHead(405, { Allow: 'GET, HEAD, DELETE' });
+    return res.end();
+  }
+
+  res.writeHead(404);
+  res.end();
+});
+
+server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+Opsi `-d` membuat curl mengirim `POST`. Kirim pesanan yang sama dua kali, lalu lihat daftarnya dengan `GET`, method bawaan curl:
+
+```bash
+curl -d 'produk=7&jumlah=2' http://localhost:3000/pesanan
+curl -d 'produk=7&jumlah=2' http://localhost:3000/pesanan
+curl http://localhost:3000/pesanan
+```
+
+```text
+{"id":1,"produk":7,"jumlah":2}
+{"id":2,"produk":7,"jumlah":2}
+[{"id":1,"produk":7,"jumlah":2},{"id":2,"produk":7,"jumlah":2}]
+```
+
+Dua request yang persis sama menghasilkan dua pesanan. Ini sebabnya tombol "Bayar" yang diklik dua kali bisa membuat tagihan ganda kalau server nggak berjaga-jaga.
+
+## Aman dan idempoten
+
+Dua sifat ini menentukan apa yang boleh dilakukan client, browser, atau proxy terhadap sebuah request. Method disebut aman kalau nggak mengubah apa pun di server, jadi boleh dipanggil kapan saja tanpa akibat. Method disebut idempoten kalau mengirim request yang sama sekali atau sepuluh kali berakhir dengan keadaan server yang sama, sehingga aman diulang saat koneksi putus.
+
+| Method | Dipakai untuk | Aman | Idempoten |
+| --- | --- | --- | --- |
+| `GET` | mengambil data | ya | ya |
+| `HEAD` | seperti `GET`, tanpa body | ya | ya |
+| `OPTIONS` | menanyakan method yang didukung | ya | ya |
+| `POST` | membuat data baru atau menjalankan aksi | nggak | nggak |
+| `PUT` | mengganti seluruh data di URL itu | nggak | ya |
+| `PATCH` | mengubah sebagian data | nggak | belum tentu |
+| `DELETE` | menghapus | nggak | ya |
+
+Method selain `GET` dan `POST` dipilih dengan `-X`. Body response `DELETE` di server ini kosong, jadi `-w '%{http_code}\n'` cukup untuk menampilkan status code-nya:
+
+```bash
+curl -w '%{http_code}\n' -X DELETE http://localhost:3000/pesanan/1
+curl -w '%{http_code}\n' -X DELETE http://localhost:3000/pesanan/1
+```
+
+```text
+204
+404
+```
+
+Jawabannya beda, `204` lalu `404`, tapi keadaan server sesudahnya sama: pesanan nomor 1 sudah nggak ada. Idempoten berbicara soal efek di server, bukan soal response yang identik.
+
+## HEAD dan OPTIONS
+
+`HEAD` meminta header yang sama dengan `GET` tanpa body-nya. Di curl, opsinya `-I`:
+
+```bash
+curl -I http://localhost:3000/pesanan
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 33
+Date: Fri, 11 Dec 2026 13:40:02 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+```
+
+`Content-Length` tetap memberi tahu ukuran body yang akan dikirim `GET`, jadi `HEAD` berguna buat mengecek ukuran atau keberadaan sesuatu tanpa mengunduhnya. `OPTIONS` menanyakan method apa saja yang diterima sebuah URL, dan server menjawabnya lewat header `Allow`. Header yang sama ikut dikirim saat method-nya ditolak:
+
+```bash
+curl -i -X OPTIONS http://localhost:3000/pesanan
+curl -i -X PUT http://localhost:3000/pesanan
+```
+
+```text
+HTTP/1.1 204 No Content
+Allow: GET, HEAD, POST, OPTIONS
+Date: Fri, 11 Dec 2026 13:40:02 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+HTTP/1.1 405 Method Not Allowed
+Allow: GET, HEAD, POST, OPTIONS
+Date: Fri, 11 Dec 2026 13:40:02 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+```
+
+<Aside type="caution">
+Jangan memakai `curl -X HEAD`. curl mengirim method `HEAD`, tapi tetap menunggu body yang nggak akan pernah datang, sehingga perintahnya menggantung. Pakai `-I`.
+</Aside>
+
+## GET nggak boleh mengubah data
+
+Misalkan tombol batal dibuat sebagai link biasa ke `/pesanan/1/batal`, yang dikirim dengan `GET`. Aplikasi chat yang membuat pratinjau link, crawler mesin pencari, atau browser yang memuat halaman lebih awal bisa membuka link itu tanpa ada yang mengeklik, dan pesanan pun batal sendiri. Semua alat itu menganggap `GET` aman. Cache juga boleh menjawab `GET` tanpa meneruskannya ke server. Perubahan data harus lewat `POST`, `PUT`, `PATCH`, atau `DELETE`.
+
+## Ringkasan
+
+- Method menentukan aksi terhadap sebuah URL. `/pesanan` bisa dibaca dengan `GET` dan ditambah dengan `POST`.
+- `GET`, `HEAD`, dan `OPTIONS` aman. `PUT` dan `DELETE` idempoten, tapi `POST` nggak, jadi dua `POST` yang sama membuat dua data.
+- Pakai `-X` untuk memilih method dan `-I` untuk `HEAD`, jangan `-X HEAD`.
+- Method yang ditolak dijawab `405` dengan header `Allow`, header yang sama dengan jawaban `OPTIONS`.

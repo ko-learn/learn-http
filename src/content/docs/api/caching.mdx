@@ -1,0 +1,187 @@
+---
+title: Caching
+description: Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Halaman katalog toko dibuka ribuan kali sehari, padahal daftar produknya cuma berubah beberapa kali. Kalau setiap kunjungan mengunduh ulang data yang sama, bandwidth dan waktu pengguna terbuang percuma.
+
+## Cache-Control
+
+Server memberi tahu client dan cache di tengah jalan lewat header `Cache-Control`. Nilai yang paling sering dipakai:
+
+- `max-age=3600`: response boleh dipakai ulang selama 3600 detik tanpa bertanya lagi ke server.
+- `no-cache`: boleh disimpan, tapi harus divalidasi ke server setiap kali mau dipakai.
+- `no-store`: jangan disimpan sama sekali. Cocok untuk halaman akun atau data pembayaran.
+- `private`: cuma cache milik satu pengguna, yaitu browser, yang boleh menyimpannya.
+- `public`: cache bersama juga boleh menyimpannya, termasuk CDN, jaringan server cache di banyak kota yang menyajikan response dari lokasi terdekat dengan pengguna.
+
+Server berikut memakai dua strategi. Daftar produk sering berubah, jadi diberi `no-cache` plus `ETag`. Daftar kategori jarang berubah, jadi diberi `max-age` plus `Last-Modified`.
+
+```js title="server.js"
+import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
+
+const produk = [
+  { id: 7, nama: 'Kopi Gayo 250 g', harga: 85000 },
+  { id: 8, nama: 'Teh Melati 100 g', harga: 25000 },
+];
+const kategori = JSON.stringify(['kopi', 'teh', 'gula']) + '\n';
+const kategoriDiubah = new Date('2026-01-05T02:00:00Z');
+
+createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/produk') {
+    const body = JSON.stringify(produk) + '\n';
+    const etag = `"${createHash('sha256').update(body).digest('hex').slice(0, 16)}"`;
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('ETag', etag);
+    if (req.headers['if-none-match'] === etag) {
+      res.statusCode = 304;
+      return res.end();
+    }
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(body);
+  }
+
+  if (req.method === 'PATCH' && req.url === '/produk/7') {
+    let teks = '';
+    for await (const potongan of req) teks += potongan;
+    try {
+      produk[0].harga = JSON.parse(teks).harga;
+    } catch {
+      res.statusCode = 400;
+      return res.end();
+    }
+    res.statusCode = 204;
+    return res.end();
+  }
+
+  if (req.url === '/kategori') {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Last-Modified', kategoriDiubah.toUTCString());
+    if (new Date(req.headers['if-modified-since']) >= kategoriDiubah) {
+      res.statusCode = 304;
+      return res.end();
+    }
+    res.setHeader('Content-Type', 'application/json');
+    return res.end(kategori);
+  }
+
+  res.statusCode = 404;
+  res.end();
+}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+```
+
+```text
+Server jalan di http://localhost:3000
+```
+
+```bash
+curl -i http://localhost:3000/produk
+```
+
+```text
+HTTP/1.1 200 OK
+Cache-Control: no-cache
+ETag: "c0e86d633e7203dd"
+Content-Type: application/json
+Date: Fri, 11 Dec 2026 13:43:24 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 99
+
+[{"id":7,"nama":"Kopi Gayo 250 g","harga":85000},{"id":8,"nama":"Teh Melati 100 g","harga":25000}]
+```
+
+curl sendiri nggak punya cache, jadi efek `max-age` cuma terasa di browser atau CDN. Yang bisa kamu amati dengan curl tinggal validasi ulang di dua bagian berikutnya.
+
+## ETag dan If-None-Match
+
+`ETag` berisi sidik jari isi response. Server ini menghitungnya dari hash SHA-256 body, jadi nilainya otomatis berubah begitu datanya berubah. Client yang menyimpan response mengirim ETag itu lagi di header `If-None-Match`, yang kurang lebih berarti "kirim ulang kalau isinya udah beda". Kalau ternyata masih sama, server menjawab `304 Not Modified` tanpa body. Perintah pertama di bawah menyimpan body ke `katalog.json` sekaligus mengambil nilai ETag-nya lewat `-w '%header{etag}'`, fitur yang ada sejak curl 7.84. Di curl 7.81 bawaan Ubuntu 22.04, lihat nilainya dengan `curl -s -D - -o /dev/null http://localhost:3000/produk | grep -i etag`, lalu salin ke perintah berikutnya.
+
+```bash
+etag=$(curl -o katalog.json -w '%header{etag}' http://localhost:3000/produk)
+echo "ETag tersimpan: $etag"
+curl -i -H "If-None-Match: $etag" http://localhost:3000/produk
+```
+
+```text
+ETag tersimpan: "c0e86d633e7203dd"
+HTTP/1.1 304 Not Modified
+Cache-Control: no-cache
+ETag: "c0e86d633e7203dd"
+Date: Fri, 11 Dec 2026 13:43:24 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+```
+
+Response 304 cuma berisi header, jadi yang lewat jaringan jauh lebih sedikit, dan client memakai `katalog.json` yang udah dipegangnya. Sekarang ubah harga satu produk, lalu kirim lagi ETag yang lama:
+
+```bash
+etag=$(curl -o katalog.json -w '%header{etag}' http://localhost:3000/produk)
+curl -X PATCH -H 'Content-Type: application/json' -d '{"harga":89000}' http://localhost:3000/produk/7
+curl -i -H "If-None-Match: $etag" http://localhost:3000/produk
+```
+
+```text
+HTTP/1.1 200 OK
+Cache-Control: no-cache
+ETag: "42318aa796d655bb"
+Content-Type: application/json
+Date: Fri, 11 Dec 2026 13:43:24 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 99
+
+[{"id":7,"nama":"Kopi Gayo 250 g","harga":89000},{"id":8,"nama":"Teh Melati 100 g","harga":25000}]
+```
+
+ETag-nya nggak cocok lagi, jadi server mengirim data baru lengkap dengan ETag barunya.
+
+<Aside type="caution">
+`no-cache` sering disangka "jangan di-cache". Header itu tetap mengizinkan penyimpanan, cuma mewajibkan validasi ulang. Untuk data yang sama sekali nggak boleh tersimpan, pakai `no-store`.
+</Aside>
+
+## Last-Modified dan If-Modified-Since
+
+Cara yang lebih tua memakai tanggal. Server mengirim `Last-Modified`, client mengirimnya balik di `If-Modified-Since`, dan server menjawab 304 kalau datanya belum berubah sejak tanggal itu:
+
+```bash
+curl -i http://localhost:3000/kategori
+curl -i -H 'If-Modified-Since: Mon, 05 Jan 2026 02:00:00 GMT' http://localhost:3000/kategori
+```
+
+```text
+HTTP/1.1 200 OK
+Cache-Control: public, max-age=3600
+Last-Modified: Mon, 05 Jan 2026 02:00:00 GMT
+Content-Type: application/json
+Date: Fri, 11 Dec 2026 13:43:25 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 22
+
+["kopi","teh","gula"]
+HTTP/1.1 304 Not Modified
+Cache-Control: public, max-age=3600
+Last-Modified: Mon, 05 Jan 2026 02:00:00 GMT
+Date: Fri, 11 Dec 2026 13:43:25 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+```
+
+Ketelitian tanggal HTTP cuma sampai detik, jadi data yang berubah dua kali dalam satu detik bisa lolos. ETag nggak punya masalah itu, dan kalau request membawa keduanya, server wajib mengutamakan `If-None-Match`.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Kalau agent menambahkan header cache, cek endpoint yang berisi data milik pengguna, misalnya dengan `curl -si http://localhost:3000/pesanan | grep -i cache-control`. Hasilnya harus `private` atau `no-store`. Data pribadi yang diberi `public` bisa disimpan CDN lalu disajikan ke pengguna lain.
+</Aside>
+
+## Ringkasan
+
+- `Cache-Control` mengatur siapa yang boleh menyimpan response dan berapa lama: `max-age`, `no-cache`, `no-store`, `private`, dan `public`.
+- `no-cache` tetap menyimpan tapi selalu bertanya dulu ke server. Larangan menyimpan yang sebenarnya `no-store`.
+- Dengan `ETag` plus `If-None-Match`, atau `Last-Modified` plus `If-Modified-Since`, server bisa menjawab `304 Not Modified` tanpa body selama data client masih sama.
+- ETag yang dihitung dari isi body ikut berubah saat datanya berubah, dan lebih teliti daripada tanggal.

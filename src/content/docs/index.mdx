@@ -1,0 +1,45 @@
+---
+title: Learn HTTP
+description: Materi HTTP dalam bahasa Indonesia, dari bentuk request dan response sampai cookie, CORS, caching, dan streaming, dengan contoh curl dan Node.js yang bisa kamu jalankan.
+template: splash
+hero:
+  tagline: Belajar HTTP dari dekat dalam bahasa Indonesia. Tiap konsep dicoba langsung lewat curl dan server Node.js kecil.
+  actions:
+    - text: Mulai belajar
+      link: mulai/pengenalan/
+      icon: right-arrow
+    - text: Langsung ke CORS
+      link: state/cors/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## Isi materi
+
+<CardGrid>
+	<Card title="Mulai" icon="rocket">
+		Peran HTTP di balik tiap halaman web dan API, lalu menyiapkan curl dan Node.js buat latihan.
+	</Card>
+	<Card title="Dasar" icon="document">
+		Bentuk mentah request dan response, bagian-bagian URL, method, dan arti status code.
+	</Card>
+	<Card title="Header dan Body" icon="list-format">
+		Header yang paling sering dipakai, `Content-Type`, format body, negosiasi konten, dan kompresi.
+	</Card>
+	<Card title="State dan Keamanan" icon="approve-check">
+		Cookie dan session, autentikasi, CORS, dan hal yang sebenarnya dilindungi HTTPS.
+	</Card>
+	<Card title="API" icon="setting">
+		Merancang REST API, caching dengan `ETag`, serta menangani rate limit dan retry.
+	</Card>
+	<Card title="Lanjutan" icon="random">
+		Streaming dengan Server-Sent Events, dan beda HTTP/1.1, HTTP/2, serta HTTP/3.
+	</Card>
+</CardGrid>
+
+## Cara pakai situs ini
+
+Contoh di situs ini memakai dua alat: curl untuk mengirim request dari terminal, dan Node.js untuk menjalankan server kecil. Tiap server ditulis lengkap dalam satu file, jadi kamu cukup menyalinnya, menjalankannya di satu terminal, lalu mengirim request dari terminal lain. Output yang ditampilkan berasal dari contoh itu sendiri, kecuali nilai seperti tanggal yang pasti beda di komputermu.
+
+<LinkCard title="Bab 1: Pengenalan HTTP" href="mulai/pengenalan/" description="Apa yang terjadi saat browser membuka sebuah alamat, dan posisi HTTP di antara protokol lain." />

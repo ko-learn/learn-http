@@ -1,0 +1,141 @@
+---
+title: HTTPS dan TLS
+description: Apa yang dilindungi TLS, cara sertifikat dipercaya, server HTTPS dengan sertifikat self-signed, dan kenapa opsi -k di curl berbahaya.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Di Wi-Fi kafe, request login ke toko online melewati router dan jaringan milik orang lain. Kalau masih HTTP biasa, password di body request itu bisa dibaca, bahkan diubah, oleh siapa pun yang berada di jalur itu.
+
+## Yang ditambahkan TLS
+
+HTTPS sebenarnya HTTP biasa yang berjalan di dalam koneksi TLS, umumnya di port 443. TLS menambahkan tiga jaminan di sekeliling request dan response itu:
+
+- Enkripsi: pihak di tengah jalan cuma melihat data acak.
+- Integritas: data yang diubah di tengah jalan langsung ketahuan, dan koneksinya diputus.
+- Autentikasi server: lewat sertifikat, client bisa memastikan yang menjawab memang pemilik domain itu.
+
+Dari luar, yang masih kelihatan cuma alamat IP dan biasanya nama domain. Path, query string, header, cookie, dan body ikut terenkripsi.
+
+## Sertifikat dan CA
+
+Sertifikat berisi nama domain, public key server, masa berlaku, dan tanda tangan penerbitnya, yaitu certificate authority (CA). Browser dan sistem operasi membawa daftar CA yang dipercaya. Sertifikat yang ditandatangani salah satunya, langsung atau lewat CA perantara, diterima asal nama domainnya cocok dan belum kedaluwarsa.
+
+Buat latihan, kamu bisa membuat sertifikat self-signed yang ditandatangani dirinya sendiri. Perintah berikut membuat private key `key.pem` (tanpa password, karena `-nodes`) dan sertifikat `cert.pem` untuk `localhost` yang berlaku 30 hari.
+
+```bash
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -keyout key.pem -out cert.pem -days 30 -subj "/CN=localhost"
+```
+
+Isi sertifikatnya bisa diintip dengan `openssl x509`:
+
+```bash
+openssl x509 -in cert.pem -noout -subject -issuer
+```
+
+```text
+subject=CN=localhost
+issuer=CN=localhost
+```
+
+Subject dan issuer-nya sama-sama `CN=localhost` (OpenSSL versi lain bisa menulisnya `CN = localhost`). Nggak ada CA yang menjamin sertifikat ini, jadi client nggak punya alasan buat memercayainya.
+
+## Server HTTPS di Node
+
+Modul `node:https` dipakai sama kayak `node:http`, cuma ditambah key dan sertifikat:
+
+```js title="server.js"
+import { createServer } from 'node:https';
+import { readFileSync } from 'node:fs';
+
+const opsi = { key: readFileSync('key.pem'), cert: readFileSync('cert.pem') };
+
+createServer(opsi, (req, res) => {
+  res.end('Halo dari server HTTPS\n');
+}).listen(3443, () => console.log('Server jalan di https://localhost:3443'));
+```
+
+```text
+Server jalan di https://localhost:3443
+```
+
+curl menolak sertifikat yang nggak dikenalnya. Opsi `--cacert` menyuruh curl memakai `cert.pem` sebagai CA yang dipercaya:
+
+```bash
+curl https://localhost:3443/ 2>/dev/null
+echo "exit code: $?"
+curl --cacert cert.pem https://localhost:3443/
+```
+
+```text
+exit code: 60
+Halo dari server HTTPS
+```
+
+Exit code 60 artinya sertifikat server gagal diverifikasi. Pesan lengkapnya, yang di sini dibuang lewat `2>/dev/null`, beda-beda tergantung library TLS yang dipakai curl-mu.
+
+Node punya aturan yang sama. Program berikut memanggil server itu dengan `fetch`:
+
+```js title="klien.js"
+try {
+  const res = await fetch('https://localhost:3443/');
+  console.log(res.status, (await res.text()).trim());
+} catch (err) {
+  console.log('gagal:', err.cause.code);
+}
+```
+
+Jalankan sekali biasa, lalu sekali lagi dengan environment variable `NODE_EXTRA_CA_CERTS`, yang menambahkan sertifikat ke daftar CA yang dipercaya Node:
+
+```bash
+node klien.js
+NODE_EXTRA_CA_CERTS=cert.pem node klien.js
+```
+
+```text
+gagal: DEPTH_ZERO_SELF_SIGNED_CERT
+200 Halo dari server HTTPS
+```
+
+`DEPTH_ZERO_SELF_SIGNED_CERT` artinya sertifikat pertama di rantai (depth 0) ditandatangani dirinya sendiri dan nggak ada di daftar yang dipercaya.
+
+## Jangan biasakan -k
+
+Opsi `-k` atau `--insecure` menyuruh curl melewati pemeriksaan sertifikat:
+
+```bash
+curl -k https://localhost:3443/
+```
+
+```text
+Halo dari server HTTPS
+```
+
+Hasilnya keluar, tapi pemeriksaan yang dilewati itu satu-satunya bukti bahwa kamu bicara dengan server yang benar. Server palsu di jaringan kafe tadi, lengkap dengan sertifikat buatannya sendiri, juga bakal diterima. Datanya tetap terenkripsi, cuma kamu nggak tahu sedang mengirimnya ke siapa. Di Node, padanannya `NODE_TLS_REJECT_UNAUTHORIZED=0` atau opsi `rejectUnauthorized: false`, dengan bahaya yang sama.
+
+## Di production
+
+Untuk domain sungguhan, sertifikat gratis bisa didapat dari Let's Encrypt. Masa berlakunya pendek, jadi perpanjangannya diotomatiskan lewat program kayak certbot atau fitur bawaan reverse proxy. Setelah HTTPS jalan, server biasanya mengalihkan semua request `http://` ke `https://` dan mengirim header ini di setiap response:
+
+```http title="Response"
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+```
+
+Header HSTS ini menyuruh browser memakai HTTPS untuk domain itu, termasuk subdomain-nya, selama setahun ke depan, bahkan saat pengguna mengetik `http://`. Jangan mengirimnya dari server latihan di `localhost`, karena browser bisa ikut memaksa HTTPS di semua port localhost.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Agent yang ketemu error sertifikat cenderung mematikan pemeriksaannya, dan kadang ikut meng-commit key latihan. Dua perintah ini menangkap keduanya:
+
+- `grep -rnE -- "--insecure|curl -k|rejectUnauthorized: false|NODE_TLS_REJECT_UNAUTHORIZED" .` harus kosong, kecuali di script tes yang memang disengaja.
+- `git ls-files '*.pem' '*.key'` harus kosong. Private key yang ter-commit berarti siapa pun yang membaca repository bisa menyamar jadi servermu.
+</Aside>
+
+## Ringkasan
+
+- TLS menambahkan enkripsi, integritas, dan bukti identitas server, sementara HTTP di dalamnya tetap sama.
+- Sertifikat dipercaya kalau ditandatangani CA yang dikenal client, cocok dengan domain, dan masih berlaku. Self-signed cuma cocok untuk latihan.
+- Untuk sertifikat buatan sendiri, pakai `--cacert` atau `NODE_EXTRA_CA_CERTS`, jangan `-k` atau `NODE_TLS_REJECT_UNAUTHORIZED=0`.
+- Di production, pakai sertifikat CA yang diperpanjang otomatis, alihkan HTTP ke HTTPS, dan kirim HSTS.
