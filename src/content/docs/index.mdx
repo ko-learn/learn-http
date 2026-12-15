@@ -16,7 +16,7 @@ hero:
       variant: minimal
 ---
 
-import { LinkCard, Steps } from '@astrojs/starlight/components';
+import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-stats">
 	<div><strong>18</strong><span>bab pendek</span></div>
@@ -185,96 +185,51 @@ Tiap bab pendek dan berisi contoh yang bisa kamu jalankan sendiri, lengkap denga
 
 </div>
 
-<div class="home-split">
-
-<section>
-
 ## Cocok untuk siapa
 
-- Developer web yang memakai fetch atau axios tapi belum tahu apa yang sebenarnya dikirim.
-- Kamu yang sering bingung dengan status code, header, cache, atau CORS.
-- Siapa pun yang membangun atau memakai API dan ingin memeriksanya langsung dengan curl.
-
-</section>
-
-<section>
-
-## Sebelum mulai
-
-- Bisa memakai terminal dan curl.
-- Node.js terpasang untuk menjalankan server contoh.
-- Paham dasar pemrograman.
-
-</section>
-
+<div class="fit">
+<div><Icon name="open-book" /><strong>Cocok untuk</strong><ul><li>Developer yang memakai fetch atau axios</li><li>Yang bingung status code, CORS, dan cache</li><li>Yang membangun atau memakai API</li></ul></div>
+<div><Icon name="setting" /><strong>Perlu disiapkan</strong><ul><li>Terminal dan curl</li><li>Node.js untuk server contoh</li><li>Dasar pemrograman</li></ul></div>
+<div><Icon name="approve-check" /><strong>Setelah selesai</strong><ul><li>Membaca request dan response mentah</li><li>Memilih method dan status code</li><li>Paham cookie, CORS, dan HTTPS</li></ul></div>
 </div>
-
-<div class="home-path">
 
 ## Jalur belajar
 
-Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberapa bab, jadi bisa dicicil.
+<ol class="path">
+<li><strong>Mulai</strong><span><a href="getting-started/setup/">Persiapan</a><a href="basics/request-response/">Request dan Response</a></span></li>
+<li><strong>Dasar</strong><span><a href="basics/url/">URL</a><a href="basics/method/">Method</a><a href="basics/status-code/">Status Code</a></span></li>
+<li><strong>Header dan Body</strong><span><a href="headers-body/header/">Header</a><a href="headers-body/body-content-type/">Body dan Content-Type</a></span></li>
+<li><strong>State dan Keamanan</strong><span><a href="state/cookie-session/">Cookie dan Session</a><a href="state/cors/">CORS</a><a href="state/https-tls/">HTTPS dan TLS</a></span></li>
+<li><strong>API</strong><span><a href="api/rest-api/">REST API</a><a href="api/caching/">Caching</a></span></li>
+</ol>
 
-<Steps>
+## Cara belajar di sini
 
-1. Siapkan alat di [Persiapan](getting-started/setup/), lalu lihat percakapan pertama di [Request dan Response](basics/request-response/).
-2. Pelajari [URL](basics/url/), [Method](basics/method/), dan [Status Code](basics/status-code/).
-3. Baca [Header](headers-body/header/) dan [Body dan Content-Type](headers-body/body-content-type/).
-4. Pahami sisi keamanan di [Cookie dan Session](state/cookie-session/), [CORS](state/cors/), dan [HTTPS dan TLS](state/https-tls/).
-5. Rancang API yang rapi lewat [REST API](api/rest-api/) dan [Caching](api/caching/).
-
-</Steps>
-
-</div>
-
-<div class="home-split">
-
-<section>
-
-## Setelah belajar di sini
-
-- Membaca request dan response HTTP mentah, lengkap dengan header dan status code.
-- Memilih method dan status code yang tepat untuk sebuah API.
-- Memahami cookie, session, CORS, dan HTTPS tanpa menebak-nebak.
-- Mengatur caching, rate limit, dan retry supaya API tetap sehat.
-
-</section>
-
-<section>
-
-## Cara pakai situs ini
-
-Contoh di situs ini memakai dua alat: curl untuk mengirim request dari terminal, dan Node.js untuk menjalankan server kecil. Tiap server ditulis lengkap dalam satu file, jadi kamu cukup menyalinnya, menjalankannya di satu terminal, lalu mengirim request dari terminal lain. Output yang ditampilkan berasal dari contoh itu sendiri, kecuali nilai seperti tanggal yang pasti beda di komputermu.
-
-</section>
-
+<div class="how">
+<div><Icon name="document" /><strong>Bab pendek</strong><span>Rata-rata 3 menit per bab</span></div>
+<div><Icon name="laptop" /><strong>Bisa dicoba</strong><span>Contoh jalan di komputermu</span></div>
+<div><Icon name="approve-check" /><strong>Output dicek</strong><span>Cocokkan hasil baris demi baris</span></div>
+<div><Icon name="star" /><strong>Progres tersimpan</strong><span>Centang bab di browsermu</span></div>
 </div>
 
 ## Pertanyaan umum
 
-<div class="home-faq">
-
+<div class="faq">
 <details>
 <summary>Perlu bisa pemrograman web?</summary>
-
-Nggak wajib. Contohnya memakai `curl` dan server Node.js kecil, dan setiap baris dijelaskan.
-
+<p>Belum wajib. Contohnya memakai curl dan server Node.js kecil.</p>
 </details>
-
 <details>
-<summary>Apa bedanya HTTP/1.1, HTTP/2, dan HTTP/3?</summary>
-
-Bab Lanjutan membahasnya. Singkatnya, semantiknya sama, yang berubah itu cara data dikirim lewat koneksi.
-
+<summary>HTTP/1.1, HTTP/2, dan HTTP/3 beda apa?</summary>
+<p>Semantiknya sama, yang berubah cara data dikirim.</p>
 </details>
-
 <details>
 <summary>Contohnya aman dijalankan?</summary>
-
-Semua server contoh hanya mendengarkan di komputermu sendiri, jadi nggak ada yang terbuka ke internet.
-
+<p>Server contoh hanya aktif di komputermu sendiri.</p>
 </details>
-
 </div>
 
-<LinkCard title="Bab 1: Pengenalan HTTP" href="getting-started/introduction/" description="Apa yang terjadi saat browser membuka sebuah alamat, dan posisi HTTP di antara protokol lain." />
+<div class="cta">
+<div><strong>Mulai dari bab 1</strong><span>Pengenalan HTTP</span></div>
+<a href="getting-started/introduction/">Buka bab</a>
+</div>
