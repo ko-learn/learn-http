@@ -11,72 +11,72 @@ Semua server di bab-bab sebelumnya bicara HTTP/1.1, padahal saat kamu membuka si
 
 ## HTTP/1.1 dan keep-alive
 
-Server berikut menjalankan satu handler yang sama di dua port: HTTP/1.1 di 3000 dan HTTP/2 di 3001. `/lambat` baru menjawab setelah 500 ms, sementara `/cepat` langsung menjawab.
+Server berikut menjalankan satu handler yang sama di dua port: HTTP/1.1 di 3000 dan HTTP/2 di 3001. `/slow` baru menjawab setelah 500 ms, sementara `/fast` langsung menjawab.
 
 ```js title="server.js"
 import http from 'node:http';
 import http2 from 'node:http2';
 
 function handler(req, res) {
-  const jeda = req.url === '/lambat' ? 500 : 0;
-  setTimeout(() => res.end(`${req.url.slice(1)}, HTTP/${req.httpVersion}\n`), jeda);
+  const delay = req.url === '/slow' ? 500 : 0;
+  setTimeout(() => res.end(`${req.url.slice(1)}, HTTP/${req.httpVersion}\n`), delay);
 }
 
 http.createServer(handler).listen(3000, () => {
   http2.createServer(handler).listen(3001, () => {
-    console.log('HTTP/1.1 di port 3000, HTTP/2 di port 3001');
+    console.log('HTTP/1.1 on port 3000, HTTP/2 on port 3001');
   });
 });
 ```
 
 ```text
-HTTP/1.1 di port 3000, HTTP/2 di port 3001
+HTTP/1.1 on port 3000, HTTP/2 on port 3001
 ```
 
 Membuka koneksi TCP baru untuk setiap request itu mahal, apalagi ditambah handshake TLS. HTTP/1.1 menjaga koneksi tetap terbuka (keep-alive) supaya bisa dipakai request berikutnya. curl memperlihatkannya kalau kamu memberi dua URL sekaligus:
 
 ```bash
-curl -w 'koneksi baru: %{num_connects}, versi: %{http_version}\n' \
-  http://localhost:3000/cepat http://localhost:3000/cepat
+curl -w 'new connections: %{num_connects}, version: %{http_version}\n' \
+  http://localhost:3000/fast http://localhost:3000/fast
 ```
 
 ```text
-cepat, HTTP/1.1
-koneksi baru: 1, versi: 1.1
-cepat, HTTP/1.1
-koneksi baru: 0, versi: 1.1
+fast, HTTP/1.1
+new connections: 1, version: 1.1
+fast, HTTP/1.1
+new connections: 0, version: 1.1
 ```
 
 Request kedua memakai ulang koneksi pertama, jadi `num_connects`-nya 0.
 
 ## Head-of-line blocking
 
-Masalahnya, satu koneksi HTTP/1.1 cuma melayani satu request dalam satu waktu. Response HTTP/1.1 juga nggak membawa label request mana yang dijawabnya, jadi walaupun client mengirim dua request sekaligus (pipelining), response-nya wajib kembali sesuai urutan. Program ini mengirim `/lambat` lalu `/cepat` di satu koneksi lewat `node:net`:
+Masalahnya, satu koneksi HTTP/1.1 cuma melayani satu request dalam satu waktu. Response HTTP/1.1 juga nggak membawa label request mana yang dijawabnya, jadi walaupun client mengirim dua request sekaligus (pipelining), response-nya wajib kembali sesuai urutan. Program ini mengirim `/slow` lalu `/fast` di satu koneksi lewat `node:net`:
 
 ```js
 import { connect } from 'node:net';
 
-const mulai = Date.now();
-const soket = connect(3000, 'localhost', () => {
-  soket.write(
-    'GET /lambat HTTP/1.1\r\nHost: localhost\r\n\r\n' +
-      'GET /cepat HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
+const start = Date.now();
+const socket = connect(3000, 'localhost', () => {
+  socket.write(
+    'GET /slow HTTP/1.1\r\nHost: localhost\r\n\r\n' +
+      'GET /fast HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
   );
 });
-soket.on('data', (potongan) => {
-  for (const [, isi] of potongan.toString().matchAll(/\r\n\r\n(.+)\n/g)) {
-    const lewat = Date.now() - mulai >= 500 ? 'setelah' : 'sebelum';
-    console.log(`${isi} tiba ${lewat} 500 ms`);
+socket.on('data', (chunk) => {
+  for (const [, content] of chunk.toString().matchAll(/\r\n\r\n(.+)\n/g)) {
+    const passed = Date.now() - start >= 500 ? 'after' : 'before';
+    console.log(`${content} arrived ${passed} 500 ms`);
   }
 });
 ```
 
 ```text
-lambat, HTTP/1.1 tiba setelah 500 ms
-cepat, HTTP/1.1 tiba setelah 500 ms
+slow, HTTP/1.1 arrived after 500 ms
+fast, HTTP/1.1 arrived after 500 ms
 ```
 
-Response `/cepat` sebenarnya bisa langsung dikirim, tapi terpaksa antre di belakang `/lambat`. Inilah head-of-line blocking. Browser mengakalinya dengan membuka beberapa koneksi paralel ke host yang sama, biasanya sekitar enam.
+Response `/fast` sebenarnya bisa langsung dikirim, tapi terpaksa antre di belakang `/slow`. Inilah head-of-line blocking. Browser mengakalinya dengan membuka beberapa koneksi paralel ke host yang sama, biasanya sekitar enam.
 
 ## HTTP/2: banyak stream di satu koneksi
 
@@ -87,29 +87,29 @@ curl di sebagian sistem belum mendukung HTTP/2, jadi client di bawah memakai mod
 ```js
 import http2 from 'node:http2';
 
-const sesi = http2.connect('http://localhost:3001');
-const minta = (path) =>
-  new Promise((selesai) => {
-    const stream = sesi.request({ ':path': path });
-    let isi = '';
+const session = http2.connect('http://localhost:3001');
+const ask = (path) =>
+  new Promise((resolve) => {
+    const stream = session.request({ ':path': path });
+    let content = '';
     stream.setEncoding('utf8');
-    stream.on('data', (data) => (isi += data));
+    stream.on('data', (data) => (content += data));
     stream.on('end', () => {
-      console.log(isi.trim());
-      selesai();
+      console.log(content.trim());
+      resolve();
     });
   });
 
-await Promise.all([minta('/lambat'), minta('/cepat')]);
-sesi.close();
+await Promise.all([ask('/slow'), ask('/fast')]);
+session.close();
 ```
 
 ```text
-cepat, HTTP/2.0
-lambat, HTTP/2.0
+fast, HTTP/2.0
+slow, HTTP/2.0
 ```
 
-Kali ini `/cepat` selesai duluan. Node melaporkan versinya sebagai `2.0`, walaupun nama resminya HTTP/2. Kalau `curl --version` milikmu memuat `HTTP2` di baris `Features`, server ini juga bisa dicoba dengan `curl --http2-prior-knowledge http://localhost:3001/cepat`, yang menjawab `cepat, HTTP/2.0`.
+Kali ini `/fast` selesai duluan. Node melaporkan versinya sebagai `2.0`, walaupun nama resminya HTTP/2. Kalau `curl --version` milikmu memuat `HTTP2` di baris `Features`, server ini juga bisa dicoba dengan `curl --http2-prior-knowledge http://localhost:3001/fast`, yang menjawab `cepat, HTTP/2.0`.
 
 <Aside type="note">
 Contoh ini memakai HTTP/2 tanpa TLS (h2c). Browser cuma mau memakai HTTP/2 lewat HTTPS, dan versinya disepakati saat handshake TLS lewat ALPN: client menawarkan `h2` dan `http/1.1`, lalu server memilih salah satu.

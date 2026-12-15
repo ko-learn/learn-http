@@ -7,16 +7,16 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Kamu membuka `https://toko.example/produk/7`, dan kurang dari sedetik kemudian halaman kopi Gayo muncul lengkap dengan harganya. Di sela waktu sesingkat itu, browser-mu sempat berkirim pesan dengan komputer lain, dan pesan-pesan itu mengikuti aturan bernama HTTP (Hypertext Transfer Protocol).
+Kamu membuka `https://shop.example/products/7`, dan kurang dari sedetik kemudian halaman kopi Gayo muncul lengkap dengan harganya. Di sela waktu sesingkat itu, browser-mu sempat berkirim pesan dengan komputer lain, dan pesan-pesan itu mengikuti aturan bernama HTTP (Hypertext Transfer Protocol).
 
 ## Dari Enter sampai halaman tampil
 
 Urutannya kira-kira begini:
 
-1. Browser mencari alamat IP milik `toko.example` lewat DNS.
+1. Browser mencari alamat IP milik `shop.example` lewat DNS.
 2. Browser membuka koneksi TCP ke alamat itu di port 443, port standar `https`. Untuk `http` biasa, port-nya 80.
 3. Browser dan server melakukan jabat tangan TLS: server menunjukkan sertifikat, lalu keduanya menyepakati kunci enkripsi.
-4. Browser mengirim request HTTP yang intinya meminta `/produk/7`.
+4. Browser mengirim request HTTP yang intinya meminta `/products/7`.
 5. Server membalas dengan response berisi kode status, header, dan body berupa HTML.
 6. HTML itu merujuk ke file CSS, JavaScript, dan gambar, dan tiap file diminta lewat request baru.
 
@@ -25,7 +25,7 @@ Untuk request berikutnya, langkah 1 sampai 3 sering terlewat karena hasil DNS di
 Request dan response-nya sendiri berupa teks. Nanti kamu bakal menjalankan toko versi mini di `localhost:3000`, dan request curl untuk produk nomor 7 di sana bentuknya begini:
 
 ```http
-GET /produk/7 HTTP/1.1
+GET /products/7 HTTP/1.1
 Host: localhost:3000
 User-Agent: curl/8.7.1
 Accept: */*
@@ -41,7 +41,7 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 Content-Length: 48
 
-{"id":7,"nama":"Kopi Gayo 250 g","harga":85000}
+{"id":7,"name":"Gayo Coffee 250 g","price":85000}
 ```
 
 Angka `200` di baris pertama berarti permintaannya berhasil. Baris-baris lainnya dibedah di bab [Anatomi Request dan Response](../../dasar/request-response/).
@@ -60,14 +60,14 @@ Di HTTP/1.1 pesannya berupa teks, kayak contoh di atas. HTTP/2 dan HTTP/3 mengem
 
 ## Di mana HTTP dipakai
 
-Selain halaman web, aplikasi toko di HP mengambil `/produk` dalam bentuk JSON, dan layanan di balik layar saling memanggil lewat REST API. API model bahasa (LLM) juga memakai HTTP: prompt dikirim sebagai JSON dalam request `POST`, dan jawabannya sering dialirkan sepotong demi sepotong. Webhook membalik arahnya. Setelah pembeli membayar, payment gateway yang mengirim request ke server toko buat memberi kabar.
+Selain halaman web, aplikasi toko di HP mengambil `/products` dalam bentuk JSON, dan layanan di balik layar saling memanggil lewat REST API. API model bahasa (LLM) juga memakai HTTP: prompt dikirim sebagai JSON dalam request `POST`, dan jawabannya sering dialirkan sepotong demi sepotong. Webhook membalik arahnya. Setelah pembeli membayar, payment gateway yang mengirim request ke server toko buat memberi kabar.
 
 ## Lapisan di bawah HTTP
 
 HTTP cuma mengatur isi pesan. TCP memastikan byte sampai utuh dan berurutan, IP mengantar paket ke alamat yang benar, dan untuk `https` ada TLS di antara HTTP dan TCP yang mengenkripsi semuanya. HTTP/3 menukar TCP dengan QUIC di atas UDP. Pembagian ini membantu waktu debugging: kalau curl gagal dengan pesan seperti `Could not resolve host` atau `Failed to connect` tanpa status code, masalahnya ada di DNS atau koneksi, belum sampai ke HTTP.
 
 <Aside type="tip" title="Kalau dikerjakan AI agent">
-Laporan seperti "endpoint `/produk/7` sudah mengembalikan data produk" belum tentu akurat. Minta output lengkap `curl -i http://localhost:3000/produk/7`, atau jalankan sendiri, lalu cek kode di baris pertama (`200`, bukan `404` atau `500`), header `Content-Type` (`application/json`, bukan halaman error HTML), dan isi body-nya.
+Laporan seperti "endpoint `/products/7` sudah mengembalikan data produk" belum tentu akurat. Minta output lengkap `curl -i http://localhost:3000/products/7`, atau jalankan sendiri, lalu cek kode di baris pertama (`200`, bukan `404` atau `500`), header `Content-Type` (`application/json`, bukan halaman error HTML), dan isi body-nya.
 </Aside>
 
 ## Ringkasan

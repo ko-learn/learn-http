@@ -51,15 +51,15 @@ Modul `node:https` dipakai sama kayak `node:http`, cuma ditambah key dan sertifi
 import { createServer } from 'node:https';
 import { readFileSync } from 'node:fs';
 
-const opsi = { key: readFileSync('key.pem'), cert: readFileSync('cert.pem') };
+const options = { key: readFileSync('key.pem'), cert: readFileSync('cert.pem') };
 
-createServer(opsi, (req, res) => {
-  res.end('Halo dari server HTTPS\n');
-}).listen(3443, () => console.log('Server jalan di https://localhost:3443'));
+createServer(options, (req, res) => {
+  res.end('Hello from the HTTPS server\n');
+}).listen(3443, () => console.log('Server running at https://localhost:3443'));
 ```
 
 ```text
-Server jalan di https://localhost:3443
+Server running at https://localhost:3443
 ```
 
 curl menolak sertifikat yang nggak dikenalnya. Opsi `--cacert` menyuruh curl memakai `cert.pem` sebagai CA yang dipercaya:
@@ -72,32 +72,32 @@ curl --cacert cert.pem https://localhost:3443/
 
 ```text
 exit code: 60
-Halo dari server HTTPS
+Hello from the HTTPS server
 ```
 
 Exit code 60 artinya sertifikat server gagal diverifikasi. Pesan lengkapnya, yang di sini dibuang lewat `2>/dev/null`, beda-beda tergantung library TLS yang dipakai curl-mu.
 
 Node punya aturan yang sama. Program berikut memanggil server itu dengan `fetch`:
 
-```js title="klien.js"
+```js title="client.js"
 try {
   const res = await fetch('https://localhost:3443/');
   console.log(res.status, (await res.text()).trim());
 } catch (err) {
-  console.log('gagal:', err.cause.code);
+  console.log('failed:', err.cause.code);
 }
 ```
 
 Jalankan sekali biasa, lalu sekali lagi dengan environment variable `NODE_EXTRA_CA_CERTS`, yang menambahkan sertifikat ke daftar CA yang dipercaya Node:
 
 ```bash
-node klien.js
-NODE_EXTRA_CA_CERTS=cert.pem node klien.js
+node client.js
+NODE_EXTRA_CA_CERTS=cert.pem node client.js
 ```
 
 ```text
-gagal: DEPTH_ZERO_SELF_SIGNED_CERT
-200 Halo dari server HTTPS
+failed: DEPTH_ZERO_SELF_SIGNED_CERT
+200 Hello from the HTTPS server
 ```
 
 `DEPTH_ZERO_SELF_SIGNED_CERT` artinya sertifikat pertama di rantai (depth 0) ditandatangani dirinya sendiri dan nggak ada di daftar yang dipercaya.
@@ -111,7 +111,7 @@ curl -k https://localhost:3443/
 ```
 
 ```text
-Halo dari server HTTPS
+Hello from the HTTPS server
 ```
 
 Hasilnya keluar, tapi pemeriksaan yang dilewati itu satu-satunya bukti bahwa kamu bicara dengan server yang benar. Server palsu di jaringan kafe tadi, lengkap dengan sertifikat buatannya sendiri, juga bakal diterima. Datanya tetap terenkripsi, cuma kamu nggak tahu sedang mengirimnya ke siapa. Di Node, padanannya `NODE_TLS_REJECT_UNAUTHORIZED=0` atau opsi `rejectUnauthorized: false`, dengan bahaya yang sama.

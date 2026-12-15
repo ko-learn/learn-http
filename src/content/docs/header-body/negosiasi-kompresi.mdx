@@ -11,96 +11,96 @@ Data produk yang sama dibutuhkan dalam bentuk berbeda: aplikasi HP mau JSON, skr
 
 ## Accept dan pilihan format
 
-Header `Accept` berisi daftar media type, boleh dengan bobot `q` antara 0 dan 1. Tanpa `q`, bobotnya 1. Fungsi `pilihFormat` di server ini mengurutkan daftar itu dan mengambil format pertama yang tersedia. `/salam` dan `/produk` dipakai di bagian berikutnya.
+Header `Accept` berisi daftar media type, boleh dengan bobot `q` antara 0 dan 1. Tanpa `q`, bobotnya 1. Fungsi `chooseFormat` di server ini mengurutkan daftar itu dan mengambil format pertama yang tersedia. `/greeting` dan `/products` dipakai di bagian berikutnya.
 
 ```js title="server.js"
 import http from 'node:http';
 import zlib from 'node:zlib';
 
-const kopi = { id: 7, nama: 'Kopi Gayo 250 g', harga: 85000 };
-const daftar = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, nama: `Kopi Arabika ${i + 1}`, harga: 50000 + i * 1000 }));
+const coffee = { id: 7, name: 'Gayo Coffee 250 g', price: 85000 };
+const list = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, name: `Arabica Coffee ${i + 1}`, price: 50000 + i * 1000 }));
 
-function pilihFormat(accept = '*/*') {
-  const pilihan = accept.split(',').map((bagian) => {
-    const [tipe, ...param] = bagian.trim().split(';');
+function chooseFormat(accept = '*/*') {
+  const choices = accept.split(',').map((part) => {
+    const [type, ...param] = part.trim().split(';');
     const q = param.find((p) => p.trim().startsWith('q='));
-    return { tipe: tipe.trim(), q: q ? Number(q.trim().slice(2)) : 1 };
+    return { type: type.trim(), q: q ? Number(q.trim().slice(2)) : 1 };
   });
-  pilihan.sort((a, b) => b.q - a.q);
-  for (const { tipe, q } of pilihan) {
+  choices.sort((a, b) => b.q - a.q);
+  for (const { type, q } of choices) {
     if (q === 0) continue;
-    if (['application/json', 'application/*', '*/*'].includes(tipe)) return 'application/json';
-    if (['text/plain', 'text/*'].includes(tipe)) return 'text/plain';
+    if (['application/json', 'application/*', '*/*'].includes(type)) return 'application/json';
+    if (['text/plain', 'text/*'].includes(type)) return 'text/plain';
   }
   return null;
 }
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/produk/7') {
-    const format = pilihFormat(req.headers.accept);
+  if (req.url === '/products/7') {
+    const format = chooseFormat(req.headers.accept);
     if (!format) {
       res.writeHead(406, { 'Content-Type': 'text/plain; charset=utf-8' });
-      return res.end('Tersedia: application/json, text/plain\n');
+      return res.end('Available: application/json, text/plain\n');
     }
-    const isi = format === 'application/json' ? JSON.stringify(kopi) : `${kopi.nama}, Rp${kopi.harga}`;
+    const content = format === 'application/json' ? JSON.stringify(coffee) : `${coffee.name}, Rp${coffee.price}`;
     res.writeHead(200, { 'Content-Type': `${format}; charset=utf-8`, Vary: 'Accept' });
-    return res.end(isi + '\n');
+    return res.end(content + '\n');
   }
-  if (req.url === '/salam') {
-    const bahasa = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('en') ? 'en' : 'id';
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Language': bahasa, Vary: 'Accept-Language' });
-    return res.end(bahasa === 'en' ? 'Welcome to the coffee shop\n' : 'Selamat datang di toko kopi\n');
+  if (req.url === '/greeting') {
+    const language = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('en') ? 'en' : 'id';
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Language': language, Vary: 'Accept-Language' });
+    return res.end(language === 'en' ? 'Welcome to the coffee shop\n' : 'Selamat datang di toko kopi\n');
   }
-  if (req.url === '/produk') {
-    let isi = JSON.stringify(daftar) + '\n';
+  if (req.url === '/products') {
+    let content = JSON.stringify(list) + '\n';
     const headers = { 'Content-Type': 'application/json', Vary: 'Accept-Encoding' };
     if ((req.headers['accept-encoding'] ?? '').includes('gzip')) {
-      isi = zlib.gzipSync(isi);
+      content = zlib.gzipSync(content);
       headers['Content-Encoding'] = 'gzip';
     }
     res.writeHead(200, headers);
-    return res.end(isi);
+    return res.end(content);
   }
   res.writeHead(404);
   res.end();
 });
 
-server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 curl mengirim `Accept: */*` kalau nggak diminta lain, jadi server memilih JSON. Dua request berikutnya meminta teks, tapi yang terakhir memberi teks bobot 0.5, lebih rendah dari JSON:
 
 ```bash
-curl http://localhost:3000/produk/7
-curl -H 'Accept: text/plain' http://localhost:3000/produk/7
-curl -H 'Accept: text/plain;q=0.5, application/json' http://localhost:3000/produk/7
+curl http://localhost:3000/products/7
+curl -H 'Accept: text/plain' http://localhost:3000/products/7
+curl -H 'Accept: text/plain;q=0.5, application/json' http://localhost:3000/products/7
 ```
 
 ```text
-{"id":7,"nama":"Kopi Gayo 250 g","harga":85000}
-Kopi Gayo 250 g, Rp85000
-{"id":7,"nama":"Kopi Gayo 250 g","harga":85000}
+{"id":7,"name":"Gayo Coffee 250 g","price":85000}
+Gayo Coffee 250 g, Rp85000
+{"id":7,"name":"Gayo Coffee 250 g","price":85000}
 ```
 
 Kalau nggak ada satu pun format yang bisa dipenuhi, server boleh menjawab `406 Not Acceptable`:
 
 ```bash
-curl -i -H 'Accept: application/xml' http://localhost:3000/produk/7
+curl -i -H 'Accept: application/xml' http://localhost:3000/products/7
 ```
 
 ```text
 HTTP/1.1 406 Not Acceptable
 Content-Type: text/plain; charset=utf-8
-Date: Fri, 11 Dec 2026 13:45:08 GMT
+Date: Tue, 15 Dec 2026 05:28:32 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
 Transfer-Encoding: chunked
 
-Tersedia: application/json, text/plain
+Available: application/json, text/plain
 ```
 
 Spesifikasi HTTP juga mengizinkan server mengabaikan `Accept` dan mengirim format bawaannya, dan banyak server memilih cara itu. Client tetap harus memeriksa `Content-Type` di response.
@@ -110,8 +110,8 @@ Spesifikasi HTTP juga mengizinkan server mengabaikan `Accept` dan mengirim forma
 Browser mengirim bahasa pilihan penggunanya, misalnya `en-US,en;q=0.9,id;q=0.8`. Server ini cuma melihat bahasa pertama, lalu menyebut bahasa jawabannya di `Content-Language`:
 
 ```bash
-curl -i -H 'Accept-Language: en-US,en;q=0.9,id;q=0.8' http://localhost:3000/salam
-curl -H 'Accept-Language: id-ID,id;q=0.9' http://localhost:3000/salam
+curl -i -H 'Accept-Language: en-US,en;q=0.9,id;q=0.8' http://localhost:3000/greeting
+curl -H 'Accept-Language: id-ID,id;q=0.9' http://localhost:3000/greeting
 ```
 
 ```text
@@ -133,7 +133,7 @@ Selamat datang di toko kopi
 Daftar 30 produk berupa JSON yang penuh pengulangan, bahan yang empuk untuk dikompres. Client menyebut format kompresi yang ia pahami lewat `Accept-Encoding`. Kalau isinya memuat `gzip`, server mengompres body dengan `zlib.gzipSync` dan memasang `Content-Encoding: gzip`. Opsi `-D -` menampilkan header response, dan `-o /dev/null` membuang body-nya yang berupa data biner:
 
 ```bash
-curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:3000/produk
+curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:3000/products
 ```
 
 ```text
@@ -150,15 +150,15 @@ Transfer-Encoding: chunked
 Opsi `--compressed` membuat curl mengirim `Accept-Encoding` berisi semua format yang ia dukung, lalu membuka sendiri body yang terkompresi. `%{size_download}` menghitung byte yang benar-benar lewat di jaringan:
 
 ```bash
-curl -s -o /dev/null -w '%{size_download}\n' http://localhost:3000/produk
-curl -s -o /dev/null -w '%{size_download}\n' --compressed http://localhost:3000/produk
-curl -s --compressed http://localhost:3000/produk | cut -c 1-60
+curl -s -o /dev/null -w '%{size_download}\n' http://localhost:3000/products
+curl -s -o /dev/null -w '%{size_download}\n' --compressed http://localhost:3000/products
+curl -s --compressed http://localhost:3000/products | cut -c 1-60
 ```
 
 ```text
-1454
-274
-[{"id":1,"nama":"Kopi Arabika 1","harga":50000},{"id":2,"nam
+1514
+271
+[{"id":1,"name":"Arabica Coffee 1","price":50000},{"id":2,"n
 ```
 
 Dari 1454 byte, yang lewat tinggal 274. Angkanya bisa sedikit beda di komputermu, tapi selisihnya tetap besar. Baris terakhir menunjukkan curl sudah membuka kompresinya, jadi yang tampil JSON biasa.
@@ -169,7 +169,7 @@ Mengirim `-H 'Accept-Encoding: gzip'` tanpa `--compressed` membuat curl menerima
 
 ## Vary
 
-Response yang hasilnya bergantung pada header request harus menyebut header itu di `Vary`. Server tadi memasang `Vary: Accept` di `/produk/7`, `Vary: Accept-Language` di `/salam`, dan `Vary: Accept-Encoding` di `/produk`. Cache, baik di browser maupun di CDN, memakai `Vary` sebagai bagian dari kunci penyimpanannya. Tanpa header ini, cache bisa menyimpan versi gzip lalu memberikannya ke client yang nggak bisa membukanya, atau menyajikan sapaan bahasa Inggris ke pembeli yang meminta bahasa Indonesia.
+Response yang hasilnya bergantung pada header request harus menyebut header itu di `Vary`. Server tadi memasang `Vary: Accept` di `/products/7`, `Vary: Accept-Language` di `/greeting`, dan `Vary: Accept-Encoding` di `/products`. Cache, baik di browser maupun di CDN, memakai `Vary` sebagai bagian dari kunci penyimpanannya. Tanpa header ini, cache bisa menyimpan versi gzip lalu memberikannya ke client yang nggak bisa membukanya, atau menyajikan sapaan bahasa Inggris ke pembeli yang meminta bahasa Indonesia.
 
 ## Ringkasan
 

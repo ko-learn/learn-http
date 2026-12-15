@@ -11,46 +11,46 @@ Halaman admin toko cuma boleh dibuka pemiliknya, dan laporan penjualan cuma bole
 
 ## Basic auth
 
-Cara paling sederhana buat mengirim identitas di HTTP namanya Basic auth: username dan password ditempel di header `Authorization` di setiap request. Server di bawah melindungi `/admin` dengan cara itu, dan `/laporan` dengan token yang dibahas di bagian berikutnya.
+Cara paling sederhana buat mengirim identitas di HTTP namanya Basic auth: username dan password ditempel di header `Authorization` di setiap request. Server di bawah melindungi `/admin` dengan cara itu, dan `/report` dengan token yang dibahas di bagian berikutnya.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
 
-const ADMIN = 'admin:rahasia';
-// Di aplikasi sungguhan, daftar token ini disimpan di database.
+const ADMIN = 'admin:secret';
+// In a real application, this token list is stored in a database.
 const token = new Map([
-  ['tok_pemilik_81c2', { nama: 'Rani', peran: 'pemilik' }],
-  ['tok_kasir_3f9a', { nama: 'Budi', peran: 'kasir' }],
+  ['tok_owner_81c2', { name: 'Rani', role: 'owner' }],
+  ['tok_cashier_3f9a', { name: 'Budi', role: 'cashier' }],
 ]);
 
-function tolak(res, status, pesan, tantangan) {
+function reject(res, status, message, challenge) {
   res.statusCode = status;
-  if (tantangan) res.setHeader('WWW-Authenticate', tantangan);
-  res.end(`${pesan}\n`);
+  if (challenge) res.setHeader('WWW-Authenticate', challenge);
+  res.end(`${message}\n`);
 }
 
 createServer((req, res) => {
-  const [skema, nilai] = (req.headers.authorization ?? '').split(' ');
+  const [scheme, value] = (req.headers.authorization ?? '').split(' ');
 
   if (req.url === '/admin') {
-    const isi = skema === 'Basic' ? Buffer.from(nilai ?? '', 'base64').toString() : '';
-    if (isi !== ADMIN) return tolak(res, 401, 'Butuh username dan password', 'Basic realm="Admin Toko"');
-    return res.end('Selamat datang di halaman admin\n');
+    const content = scheme === 'Basic' ? Buffer.from(value ?? '', 'base64').toString() : '';
+    if (content !== ADMIN) return reject(res, 401, 'Username and password required', 'Basic realm="Shop Admin"');
+    return res.end('Welcome to the admin page\n');
   }
 
-  if (req.url === '/laporan') {
-    const pemegang = skema === 'Bearer' ? token.get(nilai) : undefined;
-    if (!pemegang) return tolak(res, 401, 'Token nggak ada atau nggak valid', 'Bearer realm="toko"');
-    if (pemegang.peran !== 'pemilik') return tolak(res, 403, `${pemegang.nama} nggak boleh melihat laporan`);
-    return res.end('Omzet hari ini: Rp4.250.000\n');
+  if (req.url === '/report') {
+    const holder = scheme === 'Bearer' ? token.get(value) : undefined;
+    if (!holder) return reject(res, 401, 'Token is missing or invalid', 'Bearer realm="shop"');
+    if (holder.role !== 'owner') return reject(res, 403, `${holder.name} may not view the report`);
+    return res.end('Revenue today: Rp4.250.000\n');
   }
 
-  tolak(res, 404, 'Halaman nggak ada');
-}).listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+  reject(res, 404, 'Page does not exist');
+}).listen(3000, () => console.log('Server running at http://localhost:3000'));
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 Tanpa kredensial, server menjawab `401 Unauthorized` plus header `WWW-Authenticate` yang memberi tahu client skema login yang diterima. Browser yang menerima skema `Basic` langsung memunculkan dialog username dan password. Spesifikasi HTTP sebenarnya mewajibkan header ini di setiap 401. Login lewat form dan cookie nggak punya skema resmi untuk diisikan ke sana, jadi server di bab [Cookie dan Session](../cookie-session/), seperti banyak aplikasi web lain, mengirim 401 tanpa `WWW-Authenticate`.
@@ -61,50 +61,50 @@ curl -i http://localhost:3000/admin
 
 ```text
 HTTP/1.1 401 Unauthorized
-WWW-Authenticate: Basic realm="Admin Toko"
-Date: Fri, 11 Dec 2026 13:34:53 GMT
+WWW-Authenticate: Basic realm="Shop Admin"
+Date: Tue, 15 Dec 2026 05:28:42 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
-Content-Length: 28
+Content-Length: 31
 
-Butuh username dan password
+Username and password required
 ```
 
 Di curl, opsi `-u` yang mengisi header `Authorization` buat kamu:
 
 ```bash
-curl -u admin:rahasia http://localhost:3000/admin
+curl -u admin:secret http://localhost:3000/admin
 ```
 
 ```text
-Selamat datang di halaman admin
+Welcome to the admin page
 ```
 
 ## Base64 cuma encoding
 
-Nilai yang dibuat `-u` berisi teks `admin:rahasia` yang di-encode ke base64. Encoding beda dengan enkripsi, karena siapa pun bisa membaliknya tanpa kunci apa pun:
+Nilai yang dibuat `-u` berisi teks `admin:secret` yang di-encode ke base64. Encoding beda dengan enkripsi, karena siapa pun bisa membaliknya tanpa kunci apa pun:
 
 ```js
-const header = 'Basic ' + Buffer.from('admin:rahasia').toString('base64');
+const header = 'Basic ' + Buffer.from('admin:secret').toString('base64');
 console.log(header);
 
-const isi = Buffer.from(header.split(' ')[1], 'base64').toString();
-console.log(isi);
+const content = Buffer.from(header.split(' ')[1], 'base64').toString();
+console.log(content);
 ```
 
 ```text
-Basic YWRtaW46cmFoYXNpYQ==
-admin:rahasia
+Basic YWRtaW46c2VjcmV0
+admin:secret
 ```
 
 Header hasil encode itu juga bisa dipakai ulang mentah-mentah oleh siapa pun yang sempat melihatnya:
 
 ```bash
-curl -H 'Authorization: Basic YWRtaW46cmFoYXNpYQ==' http://localhost:3000/admin
+curl -H 'Authorization: Basic YWRtaW46c2VjcmV0' http://localhost:3000/admin
 ```
 
 ```text
-Selamat datang di halaman admin
+Welcome to the admin page
 ```
 
 Makanya Basic auth, dan sebenarnya semua kredensial yang dikirim lewat header, cuma aman di atas [HTTPS](../https-tls/).
@@ -114,20 +114,20 @@ Makanya Basic auth, dan sebenarnya semua kredensial yang dikirim lewat header, c
 API biasanya memakai token: string acak yang diberikan server setelah login atau dibuat lewat dashboard, lalu dikirim lewat `Authorization: Bearer <token>`. "Bearer" artinya pemegang, dan memang begitu cara kerjanya: siapa pun yang memegang token dianggap pemiliknya. API key bekerja dengan cara serupa. Sebagian API memakai header `Authorization` juga, sebagian lagi header sendiri kayak `X-API-Key`.
 
 ```bash
-curl -i http://localhost:3000/laporan
-curl -H 'Authorization: Bearer tok_pemilik_81c2' http://localhost:3000/laporan
+curl -i http://localhost:3000/report
+curl -H 'Authorization: Bearer tok_owner_81c2' http://localhost:3000/report
 ```
 
 ```text
 HTTP/1.1 401 Unauthorized
-WWW-Authenticate: Bearer realm="toko"
-Date: Fri, 11 Dec 2026 13:34:54 GMT
+WWW-Authenticate: Bearer realm="shop"
+Date: Tue, 15 Dec 2026 05:28:42 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
-Content-Length: 33
+Content-Length: 28
 
-Token nggak ada atau nggak valid
-Omzet hari ini: Rp4.250.000
+Token is missing or invalid
+Revenue today: Rp4.250.000
 ```
 
 Token kayak gini beda dengan session dari bab [Cookie dan Session](../cookie-session/). Cookie session dikirim browser secara otomatis dan datanya tersimpan di server, jadi session gampang dicabut. Token harus ditempel sendiri oleh client di setiap request, dan cocok buat aplikasi mobile, aplikasi kasir, atau server lain yang memanggil API-mu. Ada juga token yang membawa datanya sendiri plus tanda tangan, misalnya JWT. Server bisa memeriksanya tanpa membuka database, tapi token kayak gitu susah dicabut sebelum kedaluwarsa.
@@ -137,17 +137,17 @@ Token kayak gini beda dengan session dari bab [Cookie dan Session](../cookie-ses
 `401` artinya server belum tahu siapa kamu, karena kredensialnya kosong atau salah. Kalau server udah tahu siapa kamu tapi kamu memang nggak punya izin, jawabannya `403 Forbidden`. Token Budi di bawah valid, hanya saja laporan cuma untuk pemilik:
 
 ```bash
-curl -i -H 'Authorization: Bearer tok_kasir_3f9a' http://localhost:3000/laporan
+curl -i -H 'Authorization: Bearer tok_cashier_3f9a' http://localhost:3000/report
 ```
 
 ```text
 HTTP/1.1 403 Forbidden
-Date: Fri, 11 Dec 2026 13:34:54 GMT
+Date: Tue, 15 Dec 2026 05:28:42 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
-Content-Length: 33
+Content-Length: 29
 
-Budi nggak boleh melihat laporan
+Budi may not view the report
 ```
 
 Login ulang menolong client yang dapat 401, tapi nggak ada gunanya buat 403. Mengirim token yang sama berkali-kali juga nggak bakal mengubah jawabannya.

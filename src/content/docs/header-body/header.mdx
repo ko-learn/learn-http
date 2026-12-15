@@ -5,66 +5,66 @@ sidebar:
   order: 1
 ---
 
-Request ke `/produk/7` dari aplikasi toko membawa lebih dari sekadar alamat: program apa yang mengirimnya, format apa yang ia harapkan, kadang juga token login. Semua keterangan itu menumpang di header.
+Request ke `/products/7` dari aplikasi toko membawa lebih dari sekadar alamat: program apa yang mengirimnya, format apa yang ia harapkan, kadang juga token login. Semua keterangan itu menumpang di header.
 
 ## Format dan huruf besar-kecil
 
-Setiap header ditulis satu baris dengan format `Nama: nilai`. Nama header nggak membedakan huruf besar dan kecil, jadi `Accept`, `accept`, dan `ACCEPT` dianggap sama. Server di bawah memperlihatkan dua sisi: header persis seperti yang dikirim (`req.rawHeaders`) dan header yang sudah diolah Node (`req.headers`). Path `/produk/7` dipakai nanti untuk melihat header response.
+Setiap header ditulis satu baris dengan format `Nama: value`. Nama header nggak membedakan huruf besar dan kecil, jadi `Accept`, `accept`, dan `ACCEPT` dianggap sama. Server di bawah memperlihatkan dua sisi: header persis seperti yang dikirim (`req.rawHeaders`) dan header yang sudah diolah Node (`req.headers`). Path `/products/7` dipakai nanti untuk melihat header response.
 
 ```js title="server.js"
 import http from 'node:http';
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/produk/7') {
-    const body = JSON.stringify({ id: 7, nama: 'Kopi Gayo 250 g', harga: 85000 }) + '\n';
+  if (req.url === '/products/7') {
+    const body = JSON.stringify({ id: 7, name: 'Gayo Coffee 250 g', price: 85000 }) + '\n';
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': Buffer.byteLength(body),
       'Cache-Control': 'max-age=60',
-      'Set-Cookie': ['terakhir_dilihat=7; Path=/', 'tema=gelap; Path=/'],
+      'Set-Cookie': ['last_viewed=7; Path=/', 'theme=dark; Path=/'],
     });
     return res.end(body);
   }
 
-  const baris = ['Yang dikirim:'];
+  const line = ['Sent:'];
   for (let i = 0; i < req.rawHeaders.length; i += 2) {
-    baris.push(`  ${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
+    line.push(`  ${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
   }
-  baris.push('Yang dibaca Node:');
-  for (const [nama, nilai] of Object.entries(req.headers)) {
-    baris.push(`  ${nama} = ${nilai}`);
+  line.push('Read by Node:');
+  for (const [name, value] of Object.entries(req.headers)) {
+    line.push(`  ${name} = ${value}`);
   }
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end(baris.join('\n') + '\n');
+  res.end(line.join('\n') + '\n');
 });
 
-server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 Opsi `-H` menambahkan header ke request. Kalau namanya sama dengan header bawaan curl, header bawaannya diganti:
 
 ```bash
-curl -H 'Toko-Cabang: Bandung' -H 'ACCEPT: text/plain' http://localhost:3000/cek
+curl -H 'Shop-Branch: Bandung' -H 'ACCEPT: text/plain' http://localhost:3000/check
 ```
 
 ```text
-Yang dikirim:
+Sent:
   Host: localhost:3000
   User-Agent: curl/8.7.1
-  Toko-Cabang: Bandung
+  Shop-Branch: Bandung
   ACCEPT: text/plain
-Yang dibaca Node:
+Read by Node:
   host = localhost:3000
   user-agent = curl/8.7.1
-  toko-cabang = Bandung
+  shop-branch = Bandung
   accept = text/plain
 ```
 
-Di `req.headers`, semua nama sudah jadi huruf kecil. Kode server cukup membaca `req.headers['toko-cabang']` tanpa memikirkan cara client menulisnya.
+Di `req.headers`, semua nama sudah jadi huruf kecil. Kode server cukup membaca `req.headers['shop-branch']` tanpa memikirkan cara client menulisnya.
 
 ## Header yang sering dipakai
 
@@ -84,54 +84,54 @@ Di `req.headers`, semua nama sudah jadi huruf kecil. Kode server cukup membaca `
 Response untuk produk nomor 7 memuat beberapa di antaranya:
 
 ```bash
-curl -i http://localhost:3000/produk/7
+curl -i http://localhost:3000/products/7
 ```
 
 ```text
 HTTP/1.1 200 OK
 Content-Type: application/json; charset=utf-8
-Content-Length: 48
+Content-Length: 50
 Cache-Control: max-age=60
-Set-Cookie: terakhir_dilihat=7; Path=/
-Set-Cookie: tema=gelap; Path=/
-Date: Fri, 11 Dec 2026 13:43:06 GMT
+Set-Cookie: last_viewed=7; Path=/
+Set-Cookie: theme=dark; Path=/
+Date: Tue, 15 Dec 2026 05:28:31 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
 
-{"id":7,"nama":"Kopi Gayo 250 g","harga":85000}
+{"id":7,"name":"Gayo Coffee 250 g","price":85000}
 ```
 
 `Cache-Control: max-age=60` mengizinkan client memakai ulang response ini selama 60 detik tanpa bertanya lagi. Dua cookie dikirim lewat dua baris `Set-Cookie` terpisah, dan alasannya dibahas di bagian terakhir.
 
 ## Header buatan sendiri
 
-Kamu bebas menambah header sendiri, seperti `Toko-Cabang` tadi. Dulu header nonstandar biasa diberi awalan `X-`, dan sisanya masih sering terlihat: `X-Forwarded-For` dari proxy atau `X-Request-Id` untuk melacak request. Sejak 2012, RFC 6648 menyarankan header baru nggak lagi memakai awalan itu. Masalahnya, header yang telanjur populer jadi susah diganti namanya saat dibakukan. `X-Forwarded-For` misalnya punya versi resmi bernama `Forwarded`, tapi yang lama tetap lebih banyak dipakai. Pilih saja nama yang jelas tanpa `X-`.
+Kamu bebas menambah header sendiri, seperti `Shop-Branch` tadi. Dulu header nonstandar biasa diberi awalan `X-`, dan sisanya masih sering terlihat: `X-Forwarded-For` dari proxy atau `X-Request-Id` untuk melacak request. Sejak 2012, RFC 6648 menyarankan header baru nggak lagi memakai awalan itu. Masalahnya, header yang telanjur populer jadi susah diganti namanya saat dibakukan. `X-Forwarded-For` misalnya punya versi resmi bernama `Forwarded`, tapi yang lama tetap lebih banyak dipakai. Pilih saja nama yang jelas tanpa `X-`.
 
 ## Header yang muncul lebih dari sekali
 
 Satu nama header boleh muncul beberapa kali. Coba kirim tiga pasang header kembar:
 
 ```bash
-curl http://localhost:3000/cek \
+curl http://localhost:3000/check \
   -H 'Accept: text/html' -H 'Accept: application/json' \
-  -H 'Cookie: tema=gelap' -H 'Cookie: bahasa=id' \
-  -H 'User-Agent: kasir-1' -H 'User-Agent: kasir-2'
+  -H 'Cookie: theme=dark' -H 'Cookie: language=id' \
+  -H 'User-Agent: cashier-1' -H 'User-Agent: cashier-2'
 ```
 
 ```text
-Yang dikirim:
+Sent:
   Host: localhost:3000
   Accept: text/html
   Accept: application/json
-  Cookie: tema=gelap
-  Cookie: bahasa=id
-  User-Agent: kasir-1
-  User-Agent: kasir-2
-Yang dibaca Node:
+  Cookie: theme=dark
+  Cookie: language=id
+  User-Agent: cashier-1
+  User-Agent: cashier-2
+Read by Node:
   host = localhost:3000
   accept = text/html, application/json
-  cookie = tema=gelap; bahasa=id
-  user-agent = kasir-1
+  cookie = theme=dark; language=id
+  user-agent = cashier-1
 ```
 
 Node menggabungkan dua `Accept` dengan koma dan dua `Cookie` dengan titik koma. Untuk header yang cuma masuk akal bernilai satu, seperti `User-Agent`, `Host`, atau `Content-Type`, Node menyimpan yang pertama dan membuang sisanya. Kalau butuh semua nilainya secara terpisah, pakai `req.headersDistinct`.
@@ -140,7 +140,7 @@ Node menggabungkan dua `Accept` dengan koma dan dua `Cookie` dengan titik koma. 
 
 ## Ringkasan
 
-- Header berformat `Nama: nilai`, namanya nggak peka huruf besar-kecil, dan Node menyimpannya dalam huruf kecil di `req.headers`.
+- Header berformat `Nama: value`, namanya nggak peka huruf besar-kecil, dan Node menyimpannya dalam huruf kecil di `req.headers`.
 - Header request yang paling sering dipakai: `Host`, `User-Agent`, `Accept`, `Authorization`, `Cookie`, dan `Content-Type`. Di response: `Content-Type`, `Content-Length`, `Cache-Control`, `Location`, dan `Set-Cookie`.
 - `curl -H` menambah atau mengganti header. Header buatan sendiri sebaiknya diberi nama jelas tanpa awalan `X-`.
 - Header kembar digabung dengan koma (titik koma untuk `Cookie`), kecuali `Set-Cookie` yang selalu dikirim per baris.

@@ -11,7 +11,7 @@ Setiap bab di situs ini memakai dua alat: curl untuk mengirim request dari termi
 
 ## Cek yang sudah terpasang
 
-```bash title="Cek versi"
+```bash title="Check version"
 curl --version
 node --version
 ```
@@ -36,7 +36,7 @@ brew install node
 
 Di Ubuntu atau Debian, curl dipasang lewat apt. Node.js di repository bawaannya biasanya versi lama (Ubuntu 24.04 misalnya masih membawa Node.js 18), jadi pasang Node.js dengan petunjuk di [halaman unduhan resminya](https://nodejs.org/en/download).
 
-```bash title="Ubuntu atau Debian"
+```bash title="Ubuntu or Debian"
 sudo apt update
 sudo apt install -y curl
 ```
@@ -70,16 +70,16 @@ import http from 'node:http';
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end('Halo dari toko kopi!\n');
+  res.end('Hello from the coffee shop!\n');
 });
 
 server.listen(3000, () => {
-  console.log('Server jalan di http://localhost:3000');
+  console.log('Server running at http://localhost:3000');
 });
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 Dari terminal kedua, kirim request pertamamu:
@@ -89,10 +89,10 @@ curl http://localhost:3000/
 ```
 
 ```text
-Halo dari toko kopi!
+Hello from the coffee shop!
 ```
 
-Server ini menjawab semua path dengan kalimat yang sama, jadi `curl http://localhost:3000/produk` juga menghasilkan sapaan itu.
+Server ini menjawab semua path dengan kalimat yang sama, jadi `curl http://localhost:3000/products` juga menghasilkan sapaan itu.
 
 Untuk menghentikan server, tekan Ctrl+C di terminal pertama. Request yang dikirim setelahnya nggak menemukan siapa pun, sama seperti request ke port yang memang kosong:
 
@@ -121,12 +121,12 @@ Error: listen EADDRINUSE: address already in use :::3000
 
 `:::3000` berarti semua alamat (`::`) di port 3000. Kejadian ini biasanya muncul karena server lama masih jalan di tab yang terlupa. Hentikan server itu dengan Ctrl+C, atau cari prosesnya lewat nomor port lalu matikan:
 
-```bash title="Linux atau macOS"
+```bash title="Linux or macOS"
 lsof -i :3000
 kill 12345
 ```
 
-```powershell title="PowerShell atau Command Prompt"
+```powershell title="PowerShell or Command Prompt"
 netstat -ano | findstr :3000
 taskkill /PID 12345 /F
 ```

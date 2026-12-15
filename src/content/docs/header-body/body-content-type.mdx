@@ -17,26 +17,26 @@ Body request datang sebagai stream, potongan demi potongan. Server berikut mengu
 import http from 'node:http';
 
 const server = http.createServer(async (req, res) => {
-  const potongan = [];
-  for await (const chunk of req) potongan.push(chunk);
-  let body = Buffer.concat(potongan).toString('utf8');
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  let body = Buffer.concat(chunks).toString('utf8');
 
-  let tipe = req.headers['content-type'] ?? '(kosong)';
-  const boundary = tipe.match(/boundary=(.+)$/)?.[1];
+  let type = req.headers['content-type'] ?? '(empty)';
+  const boundary = type.match(/boundary=(.+)$/)?.[1];
   if (boundary) {
-    tipe = tipe.replace(boundary, 'BATAS');
-    body = body.replaceAll(boundary, 'BATAS');
+    type = type.replace(boundary, 'BOUNDARY');
+    body = body.replaceAll(boundary, 'BOUNDARY');
   }
 
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-  res.end(`Content-Type: ${tipe}\n\n${body}\n`);
+  res.end(`Content-Type: ${type}\n\n${body}\n`);
 });
 
-server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 Tiap `chunk` berupa `Buffer`. Potongan-potongan itu digabung dulu baru diubah jadi teks, karena satu huruf seperti `é` memakan dua byte dan bisa saja terbelah di dua potongan. Fungsi `text()` dari `node:stream/consumers`, yang dipakai di bab-bab sebelumnya, melakukan hal yang sama dalam satu baris.
@@ -46,13 +46,13 @@ Tiap `chunk` berupa `Buffer`. Potongan-potongan itu digabung dulu baru diubah ja
 API modern umumnya memakai JSON. Opsi `--json` (curl 7.82 ke atas) mengirim `POST` dengan `Content-Type: application/json` sekaligus `Accept: application/json`:
 
 ```bash
-curl --json '{"produk":7,"jumlah":2}' http://localhost:3000/pesanan
+curl --json '{"product":7,"quantity":2}' http://localhost:3000/orders
 ```
 
 ```text
 Content-Type: application/json
 
-{"produk":7,"jumlah":2}
+{"product":7,"quantity":2}
 ```
 
 Ubuntu 22.04 masih membawa curl 7.81 yang belum mengenal `--json`. Di sana, ganti `--json '...'` dengan `-H 'Content-Type: application/json' -d '...'`.
@@ -60,39 +60,39 @@ Ubuntu 22.04 masih membawa curl 7.81 yang belum mengenal `--json`. Di sana, gant
 Form HTML biasa mengirim `application/x-www-form-urlencoded`, format yang sama dengan query string. Opsi `-d` mengirim teksnya apa adanya, sementara `--data-urlencode` meng-encode nilainya dulu:
 
 ```bash
-curl -d 'produk=7' --data-urlencode 'catatan=tanpa gula, es sedikit' http://localhost:3000/pesanan
+curl -d 'product=7' --data-urlencode 'note=no sugar, little ice' http://localhost:3000/orders
 ```
 
 ```text
 Content-Type: application/x-www-form-urlencoded
 
-produk=7&catatan=tanpa+gula%2C+es+sedikit
+product=7&note=no+sugar%2C+little+ice
 ```
 
 Untuk file, misalnya foto bukti transfer, dipakai `multipart/form-data`. Opsi `-F` membuat satu bagian per field, dan `@` di depan nama file berarti isi file itu yang dikirim:
 
 ```bash
-printf 'transfer 170000\n' > bukti.txt
-curl -F 'produk=7' -F 'bukti=@bukti.txt' http://localhost:3000/pesanan
+printf 'transfer 170000\n' > receipt.txt
+curl -F 'product=7' -F 'receipt=@receipt.txt' http://localhost:3000/orders
 ```
 
 ```text
-Content-Type: multipart/form-data; boundary=BATAS
+Content-Type: multipart/form-data; boundary=BOUNDARY
 
---BATAS
-Content-Disposition: form-data; name="produk"
+--BOUNDARY
+Content-Disposition: form-data; name="product"
 
 7
---BATAS
-Content-Disposition: form-data; name="bukti"; filename="bukti.txt"
+--BOUNDARY
+Content-Disposition: form-data; name="receipt"; filename="receipt.txt"
 Content-Type: text/plain
 
 transfer 170000
 
---BATAS--
+--BOUNDARY--
 ```
 
-Setiap bagian dipisah oleh boundary, deretan karakter acak yang dipilih curl dan diumumkan di `Content-Type`. Karena acak, server contoh menggantinya dengan `BATAS` supaya mudah dibaca. Tiap bagian punya header sendiri, dan file membawa `filename` serta `Content-Type`-nya sendiri. Format ini tahan untuk data biner, dan di server sungguhan pembacaannya biasanya diserahkan ke library. Untuk teks polos ada `text/plain; charset=utf-8`, dengan `charset` yang menyebut cara membaca byte-nya.
+Setiap bagian dipisah oleh boundary, deretan karakter acak yang dipilih curl dan diumumkan di `Content-Type`. Karena acak, server contoh menggantinya dengan `BOUNDARY` supaya mudah dibaca. Tiap bagian punya header sendiri, dan file membawa `filename` serta `Content-Type`-nya sendiri. Format ini tahan untuk data biner, dan di server sungguhan pembacaannya biasanya diserahkan ke library. Untuk teks polos ada `text/plain; charset=utf-8`, dengan `charset` yang menyebut cara membaca byte-nya.
 
 ## Menolak body yang salah
 
@@ -102,58 +102,58 @@ Endpoint pesanan yang serius cuma menerima format yang ia pahami. Versi baru `se
 import http from 'node:http';
 import { text } from 'node:stream/consumers';
 
-function kirimJson(res, status, data) {
+function sendJson(res, status, data) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(data) + '\n');
 }
 
 const server = http.createServer(async (req, res) => {
-  if (req.method !== 'POST' || req.url !== '/pesanan') {
-    return kirimJson(res, 404, { error: 'nggak ditemukan' });
+  if (req.method !== 'POST' || req.url !== '/orders') {
+    return sendJson(res, 404, { error: 'not found' });
   }
 
-  const tipe = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
-  if (tipe !== 'application/json') {
-    return kirimJson(res, 415, { error: 'body harus application/json' });
+  const type = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+  if (type !== 'application/json') {
+    return sendJson(res, 415, { error: 'body must be application/json' });
   }
 
   let data;
   try {
     data = JSON.parse(await text(req));
   } catch {
-    return kirimJson(res, 400, { error: 'JSON-nya rusak' });
+    return sendJson(res, 400, { error: 'the JSON is broken' });
   }
-  kirimJson(res, 201, { diterima: data });
+  sendJson(res, 201, { received: data });
 });
 
-server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 Kesalahan yang sering terjadi: mengirim teks JSON dengan `-d`, yang diberi label form oleh curl. Server membalas `415`, dan `-w` di sini menampilkan status code setelah body:
 
 ```bash
-curl -w 'status: %{http_code}\n' -d '{"produk":7}' http://localhost:3000/pesanan
-curl -w 'status: %{http_code}\n' --json '{rusak' http://localhost:3000/pesanan
-curl -w 'status: %{http_code}\n' --json '{"produk":7}' http://localhost:3000/pesanan
+curl -w 'status: %{http_code}\n' -d '{"product":7}' http://localhost:3000/orders
+curl -w 'status: %{http_code}\n' --json '{broken' http://localhost:3000/orders
+curl -w 'status: %{http_code}\n' --json '{"product":7}' http://localhost:3000/orders
 ```
 
 ```text
-{"error":"body harus application/json"}
+{"error":"body must be application/json"}
 status: 415
-{"error":"JSON-nya rusak"}
+{"error":"the JSON is broken"}
 status: 400
-{"diterima":{"produk":7}}
+{"received":{"product":7}}
 status: 201
 ```
 
 Bagian `.split(';')[0]` membuang parameter seperti `; charset=utf-8`, sehingga `application/json; charset=utf-8` tetap diterima.
 
 <Aside type="tip" title="Kalau dikerjakan AI agent">
-Uji endpoint buatan agent dengan JSON rusak: `curl -i -H 'Content-Type: application/json' -d '{rusak' http://localhost:3000/pesanan`. Jawaban yang benar `400`. Kalau yang keluar `500`, `curl: (52) Empty reply from server`, atau request berikutnya gagal dengan `curl: (7)`, berarti `JSON.parse` dibiarkan melempar error dan server-nya ikut mati. Cari `JSON.parse` di kodenya dan pastikan ada `try`/`catch` di sekitarnya.
+Uji endpoint buatan agent dengan JSON rusak: `curl -i -H 'Content-Type: application/json' -d '{broken' http://localhost:3000/orders`. Jawaban yang benar `400`. Kalau yang keluar `500`, `curl: (52) Empty reply from server`, atau request berikutnya gagal dengan `curl: (7)`, berarti `JSON.parse` dibiarkan melempar error dan server-nya ikut mati. Cari `JSON.parse` di kodenya dan pastikan ada `try`/`catch` di sekitarnya.
 </Aside>
 
 ## Ringkasan

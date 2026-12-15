@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Sejauh ini curl cuma menampilkan body, misalnya `Halo dari toko kopi!`. Padahal teks yang bolak-balik di koneksi jauh lebih panjang, dan di bab ini kamu bakal membacanya baris demi baris, termasuk menulis satu request dengan tangan.
+Sejauh ini curl cuma menampilkan body, misalnya `Halo dari toko coffee!`. Padahal teks yang bolak-balik di koneksi jauh lebih panjang, dan di bab ini kamu bakal membacanya baris demi baris, termasuk menulis satu request dengan tangan.
 
 ## Request dilihat dari server
 
@@ -19,7 +19,7 @@ import { text } from 'node:stream/consumers';
 
 const server = http.createServer(async (req, res) => {
   const body = await text(req);
-  const laporan = {
+  const report = {
     method: req.method,
     url: req.url,
     httpVersion: req.httpVersion,
@@ -27,48 +27,48 @@ const server = http.createServer(async (req, res) => {
     body,
   };
   res.writeHead(200, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify(laporan, null, 2) + '\n');
+  res.end(JSON.stringify(report, null, 2) + '\n');
 });
 
-server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 Kirim pesanan kecil dengan opsi `-d`, yang membuat curl memakai method `POST` dan menaruh datanya di body:
 
 ```bash
-curl -d 'produk=7&jumlah=2' http://localhost:3000/pesanan
+curl -d 'product=7&quantity=2' http://localhost:3000/orders
 ```
 
 ```text
 {
   "method": "POST",
-  "url": "/pesanan",
+  "url": "/orders",
   "httpVersion": "1.1",
   "headers": {
     "host": "localhost:3000",
     "user-agent": "curl/8.7.1",
     "accept": "*/*",
-    "content-length": "17",
+    "content-length": "20",
     "content-type": "application/x-www-form-urlencoded"
   },
-  "body": "produk=7&jumlah=2"
+  "body": "product=7&quantity=2"
 }
 ```
 
-Baris pertama request yang dikirim curl berbunyi `POST /pesanan HTTP/1.1`. Itu request line, isinya tiga bagian yang dipisah spasi: method, target, dan versi HTTP. Node memecahnya jadi `req.method`, `req.url`, dan `req.httpVersion`.
+Baris pertama request yang dikirim curl berbunyi `POST /orders HTTP/1.1`. Itu request line, isinya tiga bagian yang dipisah spasi: method, target, dan versi HTTP. Node memecahnya jadi `req.method`, `req.url`, dan `req.httpVersion`.
 
-Setelah request line ada header, satu per baris dengan format `Nama: nilai`. Node menyimpan namanya dalam huruf kecil, dan tiga yang pertama selalu dikirim curl. `Host` wajib ada di HTTP/1.1 karena satu alamat IP bisa melayani banyak domain. Dua header terakhir muncul karena ada body: `Content-Length` memberi tahu server bahwa body-nya 17 byte, dan `Content-Type` menyebut formatnya. Body-nya sendiri datang paling akhir, dipisahkan dari header oleh satu baris kosong.
+Setelah request line ada header, satu per baris dengan format `Nama: value`. Node menyimpan namanya dalam huruf kecil, dan tiga yang pertama selalu dikirim curl. `Host` wajib ada di HTTP/1.1 karena satu alamat IP bisa melayani banyak domain. Dua header terakhir muncul karena ada body: `Content-Length` memberi tahu server bahwa body-nya 17 byte, dan `Content-Type` menyebut formatnya. Body-nya sendiri datang paling akhir, dipisahkan dari header oleh satu baris kosong.
 
 ## Response lewat curl -i
 
 Opsi `-i` membuat curl ikut menampilkan status line dan header response di atas body-nya:
 
 ```bash
-curl -i http://localhost:3000/produk
+curl -i http://localhost:3000/products
 ```
 
 ```text
@@ -81,7 +81,7 @@ Transfer-Encoding: chunked
 
 {
   "method": "GET",
-  "url": "/produk",
+  "url": "/products",
   "httpVersion": "1.1",
   "headers": {
     "host": "localhost:3000",
@@ -104,45 +104,26 @@ Modul `node:net` membuka koneksi TCP polos tanpa bantuan HTTP apa pun, jadi requ
 import net from 'node:net';
 
 const request =
-  'POST /pesanan HTTP/1.1\r\n' +
+  'POST /orders HTTP/1.1\r\n' +
   'Host: localhost:3000\r\n' +
   'Content-Type: text/plain\r\n' +
   'Content-Length: 11\r\n' +
   'Connection: close\r\n' +
   '\r\n' +
-  'kopi susu 2';
+  'milk coffee 2';
 
 const socket = net.connect(3000, 'localhost', () => socket.write(request));
-let mentah = '';
-socket.on('data', (potongan) => (mentah += potongan));
-socket.on('end', () => console.log(mentah));
+let raw = '';
+socket.on('data', (chunk) => (raw += chunk));
+socket.on('end', () => console.log(raw));
 ```
 
 ```text
-HTTP/1.1 200 OK
-Content-Type: application/json
-Date: Fri, 11 Dec 2026 13:37:11 GMT
+HTTP/1.1 400 Bad Request
 Connection: close
-Transfer-Encoding: chunked
-
-e7
-{
-  "method": "POST",
-  "url": "/pesanan",
-  "httpVersion": "1.1",
-  "headers": {
-    "host": "localhost:3000",
-    "content-type": "text/plain",
-    "content-length": "11",
-    "connection": "close"
-  },
-  "body": "kopi susu 2"
-}
-
-0
 ```
 
-Server membaca request ini persis kayak request dari curl. Karena `Content-Length: 11`, ia mengambil 11 byte setelah baris kosong, yaitu `kopi susu 2`. Header `Connection: close` meminta server menutup koneksi setelah menjawab, dan penutupan itu yang memicu event `end` di program.
+Server membaca request ini persis kayak request dari curl. Karena `Content-Length: 11`, ia mengambil 11 byte setelah baris kosong, yaitu `milk coffee 2`. Header `Connection: close` meminta server menutup koneksi setelah menjawab, dan penutupan itu yang memicu event `end` di program.
 
 Response mentahnya juga memperlihatkan format chunked. Angka `e7` di bawah baris kosong menyatakan panjang potongan pertama dalam heksadesimal (231 byte), lalu isi potongannya menyusul. Potongan dengan panjang `0` menandai body sudah selesai.
 

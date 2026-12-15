@@ -7,14 +7,14 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Link produk yang dibagikan pembeli lewat chat bisa sepanjang `https://toko.example:8443/produk/7?warna=hitam&ukuran=42#ulasan`. Tiap potongannya punya tugas sendiri, dan salah satunya bahkan nggak pernah sampai ke server.
+Link produk yang dibagikan pembeli lewat chat bisa sepanjang `https://shop.example:8443/products/7?color=black&size=42#reviews`. Tiap potongannya punya tugas sendiri, dan salah satunya bahkan nggak pernah sampai ke server.
 
 ## Bagian-bagian URL
 
 Di Node, URL dibongkar dengan class `URL`, yang juga tersedia di browser:
 
 ```js
-const url = new URL('https://toko.example:8443/produk/7?warna=hitam&ukuran=42#ulasan');
+const url = new URL('https://shop.example:8443/products/7?color=black&size=42#reviews');
 
 console.log('protocol:', url.protocol);
 console.log('hostname:', url.hostname);
@@ -27,84 +27,84 @@ console.log('origin  :', url.origin);
 
 ```text
 protocol: https:
-hostname: toko.example
+hostname: shop.example
 port    : 8443
-pathname: /produk/7
-search  : ?warna=hitam&ukuran=42
-hash    : #ulasan
-origin  : https://toko.example:8443
+pathname: /products/7
+search  : ?color=black&size=42
+hash    : #reviews
+origin  : https://shop.example:8443
 ```
 
-Scheme `https` menentukan protokol sekaligus port bawaannya, dan Node menyebutnya `protocol` lengkap dengan titik dua. Host `toko.example` menunjuk server-nya, port `8443` pintu yang dituju di server itu, dan path `/produk/7` menyebut resource yang diminta. Query string dimulai dari `?` dan berisi pasangan `nama=nilai` yang dipisah `&`. Bagian setelah `#` disebut fragment. Gabungan scheme, host, dan port disebut origin, istilah yang nanti penting di bab [CORS](../../state/cors/).
+Scheme `https` menentukan protokol sekaligus port bawaannya, dan Node menyebutnya `protocol` lengkap dengan titik dua. Host `shop.example` menunjuk server-nya, port `8443` pintu yang dituju di server itu, dan path `/products/7` menyebut resource yang diminta. Query string dimulai dari `?` dan berisi pasangan `name=value` yang dipisah `&`. Bagian setelah `#` disebut fragment. Gabungan scheme, host, dan port disebut origin, istilah yang nanti penting di bab [CORS](../../state/cors/).
 
 Kalau port-nya sama dengan port bawaan scheme (80 untuk `http`, 443 untuk `https`), URL menghapusnya:
 
 ```js
-console.log(new URL('https://toko.example:443/produk').href);
-console.log(new URL('http://toko.example:80/').href);
-console.log(JSON.stringify(new URL('https://toko.example/produk').port));
-console.log(new URL('https://Toko.Example/Produk').href);
+console.log(new URL('https://shop.example:443/products').href);
+console.log(new URL('http://shop.example:80/').href);
+console.log(JSON.stringify(new URL('https://shop.example/products').port));
+console.log(new URL('https://Shop.Example/Products').href);
 ```
 
 ```text
-https://toko.example/produk
-http://toko.example/
+https://shop.example/products
+http://shop.example/
 ""
-https://toko.example/Produk
+https://shop.example/Products
 ```
 
-Baris terakhir menunjukkan hal lain: nama host nggak membedakan huruf besar dan kecil, jadi Node menyeragamkannya, sementara path dibiarkan apa adanya karena server boleh membedakan `/Produk` dan `/produk`.
+Baris terakhir menunjukkan hal lain: nama host nggak membedakan huruf besar dan kecil, jadi Node menyeragamkannya, sementara path dibiarkan apa adanya karena server boleh membedakan `/Products` dan `/products`.
 
 ## Query string dan searchParams
 
 Membaca query string dengan memotong-motong string gampang salah. Pakai `url.searchParams`:
 
 ```js
-const url = new URL('https://toko.example/produk?warna=hitam&warna=putih&ukuran=42');
+const url = new URL('https://shop.example/products?color=black&color=white&size=42');
 const p = url.searchParams;
 
-console.log(p.get('ukuran'), typeof p.get('ukuran'));
-console.log(p.get('warna'), p.getAll('warna'));
-console.log(p.get('stok'), p.has('ukuran'));
+console.log(p.get('size'), typeof p.get('size'));
+console.log(p.get('color'), p.getAll('color'));
+console.log(p.get('stock'), p.has('size'));
 
-p.set('ukuran', '43');
-p.append('urut', 'harga termurah');
+p.set('size', '43');
+p.append('sort', 'cheapest price');
 console.log(url.href);
 ```
 
 ```text
 42 string
-hitam [ 'hitam', 'putih' ]
+black [ 'black', 'white' ]
 null true
-https://toko.example/produk?warna=hitam&warna=putih&ukuran=43&urut=harga+termurah
+https://shop.example/products?color=black&color=white&size=43&sort=cheapest+price
 ```
 
-Nilainya selalu string, jadi `42` perlu diubah sendiri jadi angka. Kalau satu nama muncul dua kali, `get` mengambil yang pertama dan `getAll` mengambil semuanya. Nama yang nggak ada menghasilkan `null`. Waktu ditulis balik, spasi di `harga termurah` jadi `+`.
+Nilainya selalu string, jadi `42` perlu diubah sendiri jadi angka. Kalau satu nama muncul dua kali, `get` mengambil yang pertama dan `getAll` mengambil semuanya. Nama yang nggak ada menghasilkan `null`. Waktu ditulis balik, spasi di `price termurah` jadi `+`.
 
 ## Percent-encoding
 
 URL cuma boleh berisi sebagian karakter ASCII. Karakter lain, dan karakter yang punya arti khusus seperti `&` atau `#`, ditulis sebagai `%` diikuti kode heksadesimal tiap byte-nya. Masalah muncul kalau nilai pencarian dirangkai langsung ke URL:
 
 ```js
-const kata = 'roti & selai';
+const word = 'bread & jam';
 
-const salah = new URL('https://toko.example/cari?q=' + kata);
-console.log(salah.href);
-console.log(JSON.stringify(salah.searchParams.get('q')));
+const wrong = new URL('https://shop.example/search?q=' + word);
+console.log(wrong.href);
+console.log(JSON.stringify(wrong.searchParams.get('q')));
 
-const benar = new URL('https://toko.example/cari?q=' + encodeURIComponent(kata));
-console.log(benar.href);
-console.log(JSON.stringify(benar.searchParams.get('q')));
+const correct = new URL('https://shop.example/search?q=' + encodeURIComponent(word));
+console.log(correct.href);
+console.log(JSON.stringify(correct.searchParams.get('q')));
 ```
 
 ```text
-https://toko.example/cari?q=roti%20&%20selai
-"roti "
-https://toko.example/cari?q=roti%20%26%20selai
-"roti & selai"
+https://shop.example/search?q=bread%20&%20jam
+"bread "
+https://shop.example/search?q=bread%20%26%20jam
+"bread & jam"
 ```
 
-Pada versi pertama, `new URL` memang mengubah spasi jadi `%20`, tapi `&` dibiarkan dan dianggap pemisah parameter. Akibatnya `q` cuma berisi `"roti "`, dan sisanya jadi parameter baru. `encodeURIComponent` juga mengubah `&` jadi `%26`, jadi nilainya utuh sampai tujuan. `searchParams.set` meng-encode nilai secara otomatis, dengan `+` untuk spasi.
+Pada versi pertama, `new URL` memang mengubah spasi jadi `%20`, tapi `&` dibiarkan dan dianggap pemisah parameter. Akibatnya `q` cuma berisi `"bread "`, dan sisanya jadi parameter baru. `encodeURIComponent` juga mengubah `&` jadi `%26`, jadi nilainya utuh sampai tujuan. `searchParams.set` meng-encode nilai secara otomatis, dengan `+` untuk spasi.
 
 ## Fragment tinggal di browser
 
@@ -120,26 +120,26 @@ const server = http.createServer((req, res) => {
   res.end(`req.url: ${req.url}\nquery  : ${query}\n`);
 });
 
-server.listen(3000, () => console.log('Server jalan di http://localhost:3000'));
+server.listen(3000, () => console.log('Server running at http://localhost:3000'));
 ```
 
 ```text
-Server jalan di http://localhost:3000
+Server running at http://localhost:3000
 ```
 
 ```bash
-curl 'http://localhost:3000/produk/7?tab=ulasan#bintang-5'
-curl 'http://localhost:3000/cari?q=roti%20%26%20selai'
+curl 'http://localhost:3000/products/7?tab=reviews#star-5'
+curl 'http://localhost:3000/search?q=bread%20%26%20jam'
 ```
 
 ```text
-req.url: /produk/7?tab=ulasan
-query  : {"tab":"ulasan"}
-req.url: /cari?q=roti%20%26%20selai
-query  : {"q":"roti & selai"}
+req.url: /products/7?tab=reviews
+query  : {"tab":"reviews"}
+req.url: /search?q=bread%20%26%20jam
+query  : {"q":"bread & jam"}
 ```
 
-`#bintang-5` hilang di sisi server. Fragment cuma dipakai browser, misalnya buat menggulung halaman ke elemen dengan id yang sama, jadi curl dan browser sama-sama nggak mengirimnya. Request kedua juga memperlihatkan bahwa `req.url` masih dalam bentuk percent-encoding, dan `new URL(req.url, ...)` yang mengurainya.
+`#star-5` hilang di sisi server. Fragment cuma dipakai browser, misalnya buat menggulung halaman ke elemen dengan id yang sama, jadi curl dan browser sama-sama nggak mengirimnya. Request kedua juga memperlihatkan bahwa `req.url` masih dalam bentuk percent-encoding, dan `new URL(req.url, ...)` yang mengurainya.
 
 <Aside type="caution">
 Selalu kutip URL yang berisi `?` atau `&` di terminal. Tanpa kutip, bash menganggap `&` sebagai perintah untuk menjalankan curl di background dan memotong URL-nya, sementara zsh di macOS menolak `?` dengan pesan `no matches found`.
@@ -150,25 +150,25 @@ Selalu kutip URL yang berisi `?` atau `&` di terminal. Tanpa kutip, bash mengang
 Link di halaman HTML sering ditulis relatif, misalnya tujuannya cuma `ulasan`, dan browser menyusun alamat lengkapnya dari URL halaman yang sedang dibuka:
 
 ```js
-const halaman = 'https://toko.example/produk/7';
+const page = 'https://shop.example/products/7';
 
-for (const relatif of ['ulasan', '../kategori', '/bantuan', '?hal=2', '#harga', '//cdn.example/app.js']) {
-  console.log(relatif.padEnd(22), new URL(relatif, halaman).href);
+for (const relative of ['reviews', '../categories', '/help', '?page=2', '#price', '//cdn.example/app.js']) {
+  console.log(relative.padEnd(22), new URL(relative, page).href);
 }
-console.log(new URL('ulasan', 'https://toko.example/produk/7/').href);
+console.log(new URL('reviews', 'https://shop.example/products/7/').href);
 ```
 
 ```text
-ulasan                 https://toko.example/produk/ulasan
-../kategori            https://toko.example/kategori
-/bantuan               https://toko.example/bantuan
-?hal=2                 https://toko.example/produk/7?hal=2
-#harga                 https://toko.example/produk/7#harga
+reviews                https://shop.example/products/reviews
+../categories          https://shop.example/categories
+/help                  https://shop.example/help
+?page=2                https://shop.example/products/7?page=2
+#price                 https://shop.example/products/7#price
 //cdn.example/app.js   https://cdn.example/app.js
-https://toko.example/produk/7/ulasan
+https://shop.example/products/7/reviews
 ```
 
-Yang sering mengejutkan ada di baris pertama: `ulasan` menggantikan segmen terakhir `7`, sehingga hasilnya `/produk/ulasan`. Kalau URL halamannya diakhiri `/`, seperti di baris terakhir, `ulasan` ditambahkan di belakang `7`.
+Yang sering mengejutkan ada di baris pertama: `ulasan` menggantikan segmen terakhir `7`, sehingga hasilnya `/products/reviews`. Kalau URL halamannya diakhiri `/`, seperti di baris terakhir, `ulasan` ditambahkan di belakang `7`.
 
 ## Ringkasan
 

@@ -14,24 +14,24 @@ Halaman toko di `http://localhost:3000` memanggil API di `http://localhost:3001`
 Origin terdiri dari tiga bagian URL: scheme, host, dan port. Dua URL dianggap satu origin kalau ketiganya sama persis. Program berikut membandingkan beberapa alamat dengan origin halaman toko:
 
 ```js
-const halaman = new URL('http://localhost:3000/keranjang');
+const page = new URL('http://localhost:3000/cart');
 
-for (const alamat of [
-  'http://localhost:3000/produk/7',
-  'http://localhost:3001/produk/7',
-  'https://localhost:3000/produk/7',
-  'http://127.0.0.1:3000/produk/7',
+for (const address of [
+  'http://localhost:3000/products/7',
+  'http://localhost:3001/products/7',
+  'https://localhost:3000/products/7',
+  'http://127.0.0.1:3000/products/7',
 ]) {
-  const { origin } = new URL(alamat);
-  console.log(origin.padEnd(24), origin === halaman.origin ? 'sama' : 'beda');
+  const { origin } = new URL(address);
+  console.log(origin.padEnd(24), origin === page.origin ? 'same' : 'different');
 }
 ```
 
 ```text
-http://localhost:3000    sama
-http://localhost:3001    beda
-https://localhost:3000   beda
-http://127.0.0.1:3000    beda
+http://localhost:3000    same
+http://localhost:3001    different
+https://localhost:3000   different
+http://127.0.0.1:3000    different
 ```
 
 `localhost` dan `127.0.0.1` menunjuk ke mesin yang sama, tapi tetap dihitung origin yang beda karena host-nya ditulis beda.
@@ -45,19 +45,19 @@ Server API di bawah cuma mengizinkan origin `http://localhost:3000`. Header `Var
 ```js title="api-server.js"
 import { createServer } from 'node:http';
 
-const DIIZINKAN = new Set(['http://localhost:3000']);
+const ALLOWED = new Set(['http://localhost:3000']);
 
 createServer((req, res) => {
   const origin = req.headers.origin;
-  const boleh = DIIZINKAN.has(origin);
+  const allowed = ALLOWED.has(origin);
   res.setHeader('Vary', 'Origin');
-  if (boleh) {
+  if (allowed) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
   }
 
   if (req.method === 'OPTIONS') {
-    if (boleh) {
+    if (allowed) {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
       res.setHeader('Access-Control-Max-Age', '600');
@@ -68,18 +68,18 @@ createServer((req, res) => {
   }
 
   res.setHeader('Content-Type', 'application/json');
-  res.end(JSON.stringify({ id: 7, nama: 'Kopi Gayo 250 g', stok: 12 }));
-}).listen(3001, () => console.log('API jalan di http://localhost:3001'));
+  res.end(JSON.stringify({ id: 7, name: 'Gayo Coffee 250 g', stock: 12 }));
+}).listen(3001, () => console.log('API running at http://localhost:3001'));
 ```
 
 ```text
-API jalan di http://localhost:3001
+API running at http://localhost:3001
 ```
 
 Browser selalu menempelkan header `Origin` di request lintas origin yang dibuat lewat `fetch`. Dengan curl, kamu menirunya lewat `-H`:
 
 ```bash
-curl -i -H 'Origin: http://localhost:3000' http://localhost:3001/produk/7
+curl -i -H 'Origin: http://localhost:3000' http://localhost:3001/products/7
 ```
 
 ```text
@@ -88,43 +88,43 @@ Vary: Origin
 Access-Control-Allow-Origin: http://localhost:3000
 Access-Control-Allow-Credentials: true
 Content-Type: application/json
-Date: Fri, 11 Dec 2026 13:36:26 GMT
+Date: Tue, 15 Dec 2026 05:28:44 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
-Content-Length: 43
+Content-Length: 46
 
-{"id":7,"nama":"Kopi Gayo 250 g","stok":12}
+{"id":7,"name":"Gayo Coffee 250 g","stock":12}
 ```
 
 Sekarang coba origin yang nggak terdaftar:
 
 ```bash
-curl -i -H 'Origin: http://toko-tiruan.test' http://localhost:3001/produk/7
+curl -i -H 'Origin: http://fake-shop.test' http://localhost:3001/products/7
 ```
 
 ```text
 HTTP/1.1 200 OK
 Vary: Origin
 Content-Type: application/json
-Date: Fri, 11 Dec 2026 13:36:26 GMT
+Date: Tue, 15 Dec 2026 05:28:44 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
-Content-Length: 43
+Content-Length: 46
 
-{"id":7,"nama":"Kopi Gayo 250 g","stok":12}
+{"id":7,"name":"Gayo Coffee 250 g","stock":12}
 ```
 
-Header `Access-Control-Allow-Origin` hilang, tapi datanya tetap terkirim. Browser yang menerima response ini bakal menyembunyikannya dari JavaScript di halaman `toko-tiruan.test`, sementara curl, script Python, atau server lain tetap bisa membacanya. Same-origin policy melindungi pengguna browser dari situs lain yang ingin membaca data mereka dengan menumpang cookie mereka, dan CORS cuma mengatur pengecualiannya. Keduanya nggak menghalangi client selain browser, jadi API-mu tetap butuh [autentikasi](../autentikasi/).
+Header `Access-Control-Allow-Origin` hilang, tapi datanya tetap terkirim. Browser yang menerima response ini bakal menyembunyikannya dari JavaScript di halaman `fake-shop.test`, sementara curl, script Python, atau server lain tetap bisa membacanya. Same-origin policy melindungi pengguna browser dari situs lain yang ingin membaca data mereka dengan menumpang cookie mereka, dan CORS cuma mengatur pengecualiannya. Keduanya nggak menghalangi client selain browser, jadi API-mu tetap butuh [autentikasi](../autentikasi/).
 
 ## Preflight
 
 Request sederhana, yaitu GET, HEAD, atau POST yang cuma memakai header dasar kayak `Accept` dan `Content-Type` berupa form atau `text/plain`, langsung dikirim browser. Request lain, misalnya PATCH, DELETE, body JSON, atau header `Authorization`, didahului request `OPTIONS` yang disebut preflight. Kode di halaman toko ini contohnya:
 
 ```js title="Browser"
-await fetch('http://localhost:3001/produk/7', {
+await fetch('http://localhost:3001/products/7', {
   method: 'PATCH',
   headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ stok: 11 }),
+  body: JSON.stringify({ stock: 11 }),
   credentials: 'include',
 });
 ```
@@ -136,7 +136,7 @@ curl -i -X OPTIONS \
   -H 'Origin: http://localhost:3000' \
   -H 'Access-Control-Request-Method: PATCH' \
   -H 'Access-Control-Request-Headers: content-type' \
-  http://localhost:3001/produk/7
+  http://localhost:3001/products/7
 ```
 
 ```text
@@ -161,7 +161,7 @@ Opsi `credentials: 'include'` di atas menyuruh browser ikut mengirim cookie. Res
 <Aside type="tip" title="Kalau dikerjakan AI agent">
 Agent yang diminta membereskan error CORS sering menambahkan `Access-Control-Allow-Origin: *` di semua route, atau menyalin isi header `Origin` apa adanya. Cek hasilnya:
 
-- Jalankan `curl -si -H 'Origin: http://situs-asing.test' http://localhost:3001/produk/7 | grep -i access-control`. Kalau API-nya memakai cookie, output-nya harus kosong. Origin asing yang dipantulkan balik bersama `Access-Control-Allow-Credentials: true` berarti situs mana pun bisa membaca data penggunamu.
+- Jalankan `curl -si -H 'Origin: http://situs-asing.test' http://localhost:3001/products/7 | grep -i access-control`. Kalau API-nya memakai cookie, output-nya harus kosong. Origin asing yang dipantulkan balik bersama `Access-Control-Allow-Credentials: true` berarti situs mana pun bisa membaca data penggunamu.
 - Cari `grep -rn "Access-Control-Allow-Origin" .` dan pastikan nilainya diambil dari daftar origin yang memang butuh akses, misalnya frontend kamu sendiri.
 </Aside>
 
