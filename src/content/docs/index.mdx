@@ -36,10 +36,15 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Peran HTTP di balik tiap halaman web dan API, lalu menyiapkan curl dan Node.js buat latihan.</p>
 <p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 2 bab</summary>
+
 <ol class="chap__list">
 <li><a href="getting-started/introduction/" title="Apa saja yang terjadi sejak kamu menekan Enter di address bar sampai halaman muncul, peran client dan server, dan tempat HTTP dipakai sekarang.">Pengenalan HTTP</a><small>3 mnt</small></li>
 <li><a href="getting-started/setup/" title="Memasang curl dan Node.js, menjalankan server pertama di satu terminal sambil mengirim request dari terminal lain, dan membereskan port yang masih terpakai.">Persiapan</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -51,12 +56,17 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Bentuk mentah request dan response, bagian-bagian URL, method, dan arti status code.</p>
 <p class="chap__meta">4 bab · sekitar 15 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 4 bab</summary>
+
 <ol class="chap__list">
 <li><a href="basics/request-response/" title="Bagian-bagian request dan response HTTP dalam bentuk teks mentahnya, dari request line dan header sampai baris kosong, body, dan CRLF.">Anatomi Request dan Response</a><small>3 mnt</small></li>
 <li><a href="basics/url/" title="Bagian-bagian URL, port bawaan, query string dan searchParams, percent-encoding, fragment yang nggak pernah dikirim, dan URL relatif.">URL</a><small>3 mnt</small></li>
 <li><a href="basics/method/" title="GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.">Method</a><small>3 mnt</small></li>
 <li><a href="basics/status-code/" title="Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.">Status Code</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -68,11 +78,16 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Header yang paling sering dipakai, Content-Type, format body, negosiasi konten, dan kompresi.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 3 bab</summary>
+
 <ol class="chap__list">
 <li><a href="headers-body/header/" title="Format header, nama yang nggak peka huruf besar-kecil, header request dan response yang paling sering dipakai, header buatan sendiri, dan header yang muncul berkali-kali.">Header</a><small>3 mnt</small></li>
 <li><a href="headers-body/body-content-type/" title="Mengirim body sebagai JSON, form, atau multipart, membacanya di Node, dan menolak body yang rusak atau salah format dengan 400 dan 415.">Body dan Content-Type</a><small>3 mnt</small></li>
 <li><a href="headers-body/negotiation-compression/" title="Client meminta format, bahasa, dan kompresi lewat Accept, Accept-Language, dan Accept-Encoding, server memilih, dan Vary memberi tahu cache.">Negosiasi Konten dan Kompresi</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -84,12 +99,17 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Cookie dan session, autentikasi, CORS, dan hal yang sebenarnya dilindungi HTTPS.</p>
 <p class="chap__meta">4 bab · sekitar 15 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 4 bab</summary>
+
 <ol class="chap__list">
 <li><a href="state/cookie-session/" title="Cara server mengenali client yang sama dari request ke request lewat cookie, lalu menyimpan data login di session.">Cookie dan Session</a><small>4 mnt</small></li>
 <li><a href="state/authentication/" title="Cara server mengenali pengirim request lewat Basic auth, Bearer token, dan API key, plus beda status 401 dan 403.">Autentikasi</a><small>3 mnt</small></li>
 <li><a href="state/cors/" title="Kenapa browser memblokir request ke origin lain, cara server memberi izin lewat header Access-Control-*, dan apa yang terjadi saat preflight.">CORS</a><small>3 mnt</small></li>
 <li><a href="state/https-tls/" title="Apa yang dilindungi TLS, cara sertifikat dipercaya, server HTTPS dengan sertifikat self-signed, dan kenapa opsi -k di curl berbahaya.">HTTPS dan TLS</a><small>4 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -101,11 +121,16 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Merancang REST API, caching dengan ETag, serta menangani rate limit dan retry.</p>
 <p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 3 bab</summary>
+
 <ol class="chap__list">
 <li><a href="api/rest-api/" title="Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.">REST API</a><small>3 mnt</small></li>
 <li><a href="api/caching/" title="Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.">Caching</a><small>3 mnt</small></li>
 <li><a href="api/rate-limit-retry/" title="Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.">Rate Limit dan Retry</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -117,10 +142,15 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 <p class="chap__desc">Streaming dengan Server-Sent Events, dan beda HTTP/1.1, HTTP/2, serta HTTP/3.</p>
 <p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
 
+<details class="chap__more">
+<summary>Lihat 2 bab</summary>
+
 <ol class="chap__list">
 <li><a href="advanced/streaming-sse/" title="Response yang dikirim sepotong demi sepotong lewat chunked transfer encoding, format Server-Sent Events, dan cara membacanya dari curl, Node, dan browser.">Streaming dan Server-Sent Events</a><small>3 mnt</small></li>
 <li><a href="advanced/http-versions/" title="Keep-alive dan head-of-line blocking di HTTP/1.1, multiplexing di HTTP/2, QUIC di HTTP/3, dan seberapa banyak kode aplikasimu perlu berubah.">HTTP/1.1, HTTP/2, dan HTTP/3</a><small>3 mnt</small></li>
 </ol>
+
+</details>
 
 </section>
 
@@ -139,12 +169,7 @@ Tiap bab pendek dan berisi contoh yang bisa kamu jalankan sendiri, lengkap denga
 
 </div>
 
-<div class="hero-term"><div class="hero-term__bar"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -i http://localhost:3000/old-shop</pre><pre>HTTP/1.1 301 Moved Permanently
-Location: /products
-Date: Fri, 11 Dec 2026 13:41:45 GMT
-Connection: keep-alive
-Keep-Alive: timeout=5
-Transfer-Encoding: chunked</pre><a class="hero-term__link" href="basics/status-code/">Dari bab Status Code</a></div>
+<div class="hero-term"><div class="hero-term__bar"><i></i><i></i><i></i><span>terminal</span></div><pre>{"$ curl -i http://localhost:3000/old-shop"}</pre><pre>{"HTTP/1.1 301 Moved Permanently\nLocation: /products\nDate: Fri, 11 Dec 2026 13:41:45 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5\nTransfer-Encoding: chunked"}</pre><a class="hero-term__link" href="basics/status-code/">Dari bab Status Code</a></div>
 
 </div>
 
