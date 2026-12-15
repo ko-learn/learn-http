@@ -4,6 +4,8 @@ description: Materi HTTP dalam bahasa Indonesia, dari bentuk request dan respons
 template: splash
 hero:
   tagline: Belajar HTTP dari dekat dalam bahasa Indonesia. Tiap konsep dicoba langsung lewat curl dan server Node.js kecil.
+  image:
+    html: "<div class=\"hero-term\" aria-hidden=\"true\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>http</span></div><pre>GET /products/42 HTTP/1.1\nHost: shop.example\nAccept: application/json\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nCache-Control: max-age=60</pre></div>"
   actions:
     - text: Mulai belajar
       link: getting-started/introduction/
@@ -14,6 +16,12 @@ hero:
 ---
 
 import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+
+<div class="home-stats">
+	<div><strong>18</strong><span>bab pendek</span></div>
+	<div><strong>6</strong><span>bagian materi</span></div>
+	<div><strong>105</strong><span>blok kode untuk dicoba</span></div>
+</div>
 
 ## Isi materi
 
