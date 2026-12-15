@@ -5,7 +5,8 @@ template: splash
 hero:
   tagline: Belajar HTTP dari dekat dalam bahasa Indonesia. Tiap konsep dicoba langsung lewat curl dan server Node.js kecil.
   image:
-    html: "<div class=\"hero-term\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -i http://localhost:3000/old-shop</pre><pre>HTTP/1.1 301 Moved Permanently\nLocation: /products\nDate: Fri, 11 Dec 2026 13:41:45 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5\nTransfer-Encoding: chunked</pre><a class=\"hero-term__link\" href=\"basics/status-code/\">Dari bab Status Code</a></div>"
+    file: ../../assets/hero.svg
+    alt: ""
   actions:
     - text: Mulai belajar
       link: getting-started/introduction/
@@ -15,7 +16,7 @@ hero:
       variant: minimal
 ---
 
-import { LinkCard, Steps } from '@astrojs/starlight/components';
+import { Icon, LinkCard, Steps } from '@astrojs/starlight/components';
 
 <div class="home-stats">
 	<div><strong>18</strong><span>bab pendek</span></div>
@@ -27,35 +28,63 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 
 <div class="topic-grid">
 <a class="topic" href="getting-started/introduction/" data-section="getting-started" data-total="2">
+<span class="topic__icon" style="--i: 0"><Icon name="rocket" size="1.5rem" /></span>
 <strong class="topic__title">Mulai</strong>
 <span class="topic__desc">Peran HTTP di balik tiap halaman web dan API, lalu menyiapkan curl dan Node.js buat latihan.</span>
 <span class="topic__meta">2 bab · sekitar 5 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="basics/request-response/" data-section="basics" data-total="4">
+<span class="topic__icon" style="--i: 1"><Icon name="document" size="1.5rem" /></span>
 <strong class="topic__title">Dasar</strong>
 <span class="topic__desc">Bentuk mentah request dan response, bagian-bagian URL, method, dan arti status code.</span>
 <span class="topic__meta">4 bab · sekitar 15 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="headers-body/header/" data-section="headers-body" data-total="3">
+<span class="topic__icon" style="--i: 2"><Icon name="list-format" size="1.5rem" /></span>
 <strong class="topic__title">Header dan Body</strong>
 <span class="topic__desc">Header yang paling sering dipakai, <code>Content-Type</code>, format body, negosiasi konten, dan kompresi.</span>
 <span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="state/cookie-session/" data-section="state" data-total="4">
+<span class="topic__icon" style="--i: 3"><Icon name="approve-check" size="1.5rem" /></span>
 <strong class="topic__title">State dan Keamanan</strong>
 <span class="topic__desc">Cookie dan session, autentikasi, CORS, dan hal yang sebenarnya dilindungi HTTPS.</span>
 <span class="topic__meta">4 bab · sekitar 15 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="api/rest-api/" data-section="api" data-total="3">
+<span class="topic__icon" style="--i: 4"><Icon name="setting" size="1.5rem" /></span>
 <strong class="topic__title">API</strong>
 <span class="topic__desc">Merancang REST API, caching dengan <code>ETag</code>, serta menangani rate limit dan retry.</span>
 <span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
 </a>
 <a class="topic" href="advanced/streaming-sse/" data-section="advanced" data-total="2">
+<span class="topic__icon" style="--i: 5"><Icon name="random" size="1.5rem" /></span>
 <strong class="topic__title">Lanjutan</strong>
 <span class="topic__desc">Streaming dengan Server-Sent Events, dan beda HTTP/1.1, HTTP/2, serta HTTP/3.</span>
 <span class="topic__meta">2 bab · sekitar 5 menit<em data-progress></em></span>
 </a>
+</div>
+
+<div class="home-sample">
+
+<div class="home-sample__text">
+
+## Seperti ini isi babnya
+
+Tiap bab pendek dan berisi contoh yang bisa kamu jalankan sendiri, lengkap dengan output-nya.
+
+- Contoh yang bisa dijalankan dicek otomatis, jadi output di halaman sama dengan hasil sebenarnya.
+- Banyak bab punya catatan "Kalau dikerjakan AI agent", berisi hal konkret yang perlu kamu periksa.
+
+</div>
+
+<div class="hero-term"><div class="hero-term__bar"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -i http://localhost:3000/old-shop</pre><pre>HTTP/1.1 301 Moved Permanently
+Location: /products
+Date: Fri, 11 Dec 2026 13:41:45 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked</pre><a class="hero-term__link" href="basics/status-code/">Dari bab Status Code</a></div>
+
 </div>
 
 <div class="home-split">
@@ -82,20 +111,7 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 
 </div>
 
-<div class="home-split">
-
-<section>
-
-## Setelah belajar di sini
-
-- Membaca request dan response HTTP mentah, lengkap dengan header dan status code.
-- Memilih method dan status code yang tepat untuk sebuah API.
-- Memahami cookie, session, CORS, dan HTTPS tanpa menebak-nebak.
-- Mengatur caching, rate limit, dan retry supaya API tetap sehat.
-
-</section>
-
-<section>
+<div class="home-path">
 
 ## Jalur belajar
 
@@ -110,8 +126,6 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 5. Rancang API yang rapi lewat [REST API](api/rest-api/) dan [Caching](api/caching/).
 
 </Steps>
-
-</section>
 
 </div>
 
@@ -185,15 +199,28 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 <section>
 
+## Setelah belajar di sini
+
+- Membaca request dan response HTTP mentah, lengkap dengan header dan status code.
+- Memilih method dan status code yang tepat untuk sebuah API.
+- Memahami cookie, session, CORS, dan HTTPS tanpa menebak-nebak.
+- Mengatur caching, rate limit, dan retry supaya API tetap sehat.
+
+</section>
+
+<section>
+
 ## Cara pakai situs ini
 
 Contoh di situs ini memakai dua alat: curl untuk mengirim request dari terminal, dan Node.js untuk menjalankan server kecil. Tiap server ditulis lengkap dalam satu file, jadi kamu cukup menyalinnya, menjalankannya di satu terminal, lalu mengirim request dari terminal lain. Output yang ditampilkan berasal dari contoh itu sendiri, kecuali nilai seperti tanggal yang pasti beda di komputermu.
 
 </section>
 
-<section>
+</div>
 
 ## Pertanyaan umum
+
+<div class="home-faq">
 
 <details>
 <summary>Perlu bisa pemrograman web?</summary>
@@ -215,8 +242,6 @@ Bab Lanjutan membahasnya. Singkatnya, semantiknya sama, yang berubah itu cara da
 Semua server contoh hanya mendengarkan di komputermu sendiri, jadi nggak ada yang terbuka ke internet.
 
 </details>
-
-</section>
 
 </div>
 
