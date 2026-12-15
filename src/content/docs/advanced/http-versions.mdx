@@ -9,6 +9,10 @@ import { Aside } from '@astrojs/starlight/components';
 
 Semua server di bab-bab sebelumnya bicara HTTP/1.1, padahal saat kamu membuka situs besar lewat browser, kemungkinan besar yang dipakai HTTP/2 atau HTTP/3. Method, header, dan status code-nya tetap sama, yang berubah cara pesan-pesan itu diangkut lewat jaringan.
 
+![Perilaku HTTP 1.0](../../../assets/diagrams/http10-behavior.png)
+
+Gambar: [Larry Peterson dan Bruce Davie](https://github.com/SystemsApproach/book), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## HTTP/1.1 dan keep-alive
 
 Server berikut menjalankan satu handler yang sama di dua port: HTTP/1.1 di 3000 dan HTTP/2 di 3001. `/slow` baru menjawab setelah 500 ms, sementara `/fast` langsung menjawab.
