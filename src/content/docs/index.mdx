@@ -87,8 +87,8 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Mulai
 
-- [Pengenalan HTTP](getting-started/introduction/): Apa saja yang terjadi sejak kamu menekan Enter di address bar sampai halaman muncul, peran client dan server, dan tempat HTTP dipakai sekarang.
-- [Persiapan](getting-started/setup/): Memasang curl dan Node.js, menjalankan server pertama di satu terminal sambil mengirim request dari terminal lain, dan membereskan port yang masih terpakai.
+- [Pengenalan HTTP](getting-started/introduction/)  Apa saja yang terjadi sejak kamu menekan Enter di address bar sampai halaman muncul, peran client dan server, dan tempat HTTP dipakai sekarang.
+- [Persiapan](getting-started/setup/)  Memasang curl dan Node.js, menjalankan server pertama di satu terminal sambil mengirim request dari terminal lain, dan membereskan port yang masih terpakai.
 
 </section>
 
@@ -96,10 +96,10 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Dasar
 
-- [Anatomi Request dan Response](basics/request-response/): Bagian-bagian request dan response HTTP dalam bentuk teks mentahnya, dari request line dan header sampai baris kosong, body, dan CRLF.
-- [URL](basics/url/): Bagian-bagian URL, port bawaan, query string dan searchParams, percent-encoding, fragment yang nggak pernah dikirim, dan URL relatif.
-- [Method](basics/method/): GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.
-- [Status Code](basics/status-code/): Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.
+- [Anatomi Request dan Response](basics/request-response/)  Bagian-bagian request dan response HTTP dalam bentuk teks mentahnya, dari request line dan header sampai baris kosong, body, dan CRLF.
+- [URL](basics/url/)  Bagian-bagian URL, port bawaan, query string dan searchParams, percent-encoding, fragment yang nggak pernah dikirim, dan URL relatif.
+- [Method](basics/method/)  GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.
+- [Status Code](basics/status-code/)  Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.
 
 </section>
 
@@ -107,9 +107,9 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Header dan Body
 
-- [Header](headers-body/header/): Format header, nama yang nggak peka huruf besar-kecil, header request dan response yang paling sering dipakai, header buatan sendiri, dan header yang muncul berkali-kali.
-- [Body dan Content-Type](headers-body/body-content-type/): Mengirim body sebagai JSON, form, atau multipart, membacanya di Node, dan menolak body yang rusak atau salah format dengan 400 dan 415.
-- [Negosiasi Konten dan Kompresi](headers-body/negotiation-compression/): Client meminta format, bahasa, dan kompresi lewat Accept, Accept-Language, dan Accept-Encoding, server memilih, dan Vary memberi tahu cache.
+- [Header](headers-body/header/)  Format header, nama yang nggak peka huruf besar-kecil, header request dan response yang paling sering dipakai, header buatan sendiri, dan header yang muncul berkali-kali.
+- [Body dan Content-Type](headers-body/body-content-type/)  Mengirim body sebagai JSON, form, atau multipart, membacanya di Node, dan menolak body yang rusak atau salah format dengan 400 dan 415.
+- [Negosiasi Konten dan Kompresi](headers-body/negotiation-compression/)  Client meminta format, bahasa, dan kompresi lewat Accept, Accept-Language, dan Accept-Encoding, server memilih, dan Vary memberi tahu cache.
 
 </section>
 
@@ -117,10 +117,10 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### State dan Keamanan
 
-- [Cookie dan Session](state/cookie-session/): Cara server mengenali client yang sama dari request ke request lewat cookie, lalu menyimpan data login di session.
-- [Autentikasi](state/authentication/): Cara server mengenali pengirim request lewat Basic auth, Bearer token, dan API key, plus beda status 401 dan 403.
-- [CORS](state/cors/): Kenapa browser memblokir request ke origin lain, cara server memberi izin lewat header Access-Control-*, dan apa yang terjadi saat preflight.
-- [HTTPS dan TLS](state/https-tls/): Apa yang dilindungi TLS, cara sertifikat dipercaya, server HTTPS dengan sertifikat self-signed, dan kenapa opsi -k di curl berbahaya.
+- [Cookie dan Session](state/cookie-session/)  Cara server mengenali client yang sama dari request ke request lewat cookie, lalu menyimpan data login di session.
+- [Autentikasi](state/authentication/)  Cara server mengenali pengirim request lewat Basic auth, Bearer token, dan API key, plus beda status 401 dan 403.
+- [CORS](state/cors/)  Kenapa browser memblokir request ke origin lain, cara server memberi izin lewat header Access-Control-*, dan apa yang terjadi saat preflight.
+- [HTTPS dan TLS](state/https-tls/)  Apa yang dilindungi TLS, cara sertifikat dipercaya, server HTTPS dengan sertifikat self-signed, dan kenapa opsi -k di curl berbahaya.
 
 </section>
 
@@ -128,9 +128,9 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### API
 
-- [REST API](api/rest-api/): Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.
-- [Caching](api/caching/): Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.
-- [Rate Limit dan Retry](api/rate-limit-retry/): Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.
+- [REST API](api/rest-api/)  Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.
+- [Caching](api/caching/)  Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.
+- [Rate Limit dan Retry](api/rate-limit-retry/)  Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.
 
 </section>
 
@@ -138,8 +138,8 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 ### Lanjutan
 
-- [Streaming dan Server-Sent Events](advanced/streaming-sse/): Response yang dikirim sepotong demi sepotong lewat chunked transfer encoding, format Server-Sent Events, dan cara membacanya dari curl, Node, dan browser.
-- [HTTP/1.1, HTTP/2, dan HTTP/3](advanced/http-versions/): Keep-alive dan head-of-line blocking di HTTP/1.1, multiplexing di HTTP/2, QUIC di HTTP/3, dan seberapa banyak kode aplikasimu perlu berubah.
+- [Streaming dan Server-Sent Events](advanced/streaming-sse/)  Response yang dikirim sepotong demi sepotong lewat chunked transfer encoding, format Server-Sent Events, dan cara membacanya dari curl, Node, dan browser.
+- [HTTP/1.1, HTTP/2, dan HTTP/3](advanced/http-versions/)  Keep-alive dan head-of-line blocking di HTTP/1.1, multiplexing di HTTP/2, QUIC di HTTP/3, dan seberapa banyak kode aplikasimu perlu berubah.
 
 </section>
 
