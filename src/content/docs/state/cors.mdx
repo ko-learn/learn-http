@@ -114,7 +114,7 @@ Content-Length: 46
 {"id":7,"name":"Gayo Coffee 250 g","stock":12}
 ```
 
-Header `Access-Control-Allow-Origin` hilang, tapi datanya tetap terkirim. Browser yang menerima response ini bakal menyembunyikannya dari JavaScript di halaman `fake-shop.test`, sementara curl, script Python, atau server lain tetap bisa membacanya. Same-origin policy melindungi pengguna browser dari situs lain yang ingin membaca data mereka dengan menumpang cookie mereka, dan CORS cuma mengatur pengecualiannya. Keduanya nggak menghalangi client selain browser, jadi API-mu tetap butuh [autentikasi](../autentikasi/).
+Header `Access-Control-Allow-Origin` hilang, tapi datanya tetap terkirim. Browser yang menerima response ini bakal menyembunyikannya dari JavaScript di halaman `fake-shop.test`, sementara curl, script Python, atau server lain tetap bisa membacanya. Same-origin policy melindungi pengguna browser dari situs lain yang ingin membaca data mereka dengan menumpang cookie mereka, dan CORS cuma mengatur pengecualiannya. Keduanya nggak menghalangi client selain browser, jadi API-mu tetap butuh [autentikasi](../authentication/).
 
 ## Preflight
 

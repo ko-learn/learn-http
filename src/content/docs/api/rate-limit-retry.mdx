@@ -132,7 +132,7 @@ Di kode sungguhan, jedanya perlu ditambah angka acak (jitter), misalnya `delay *
 Mengulang request cuma masuk akal kalau kegagalannya sementara dan request-nya aman diulang:
 
 - Status 429, 502, 503, 504, atau error jaringan dan timeout layak dicoba lagi. Status 400, 401, 404, atau 422 nggak bakal berubah walaupun diulang seratus kali.
-- GET, PUT, dan DELETE bersifat [idempoten](../../dasar/method/), jadi mengulangnya nggak menambah efek. POST bisa membuat pesanan dobel, kecuali API-nya menerima header kayak `Idempotency-Key` yang membuat server mengenali request ulangan.
+- GET, PUT, dan DELETE bersifat [idempoten](../../basics/method/), jadi mengulangnya nggak menambah efek. POST bisa membuat pesanan dobel, kecuali API-nya menerima header kayak `Idempotency-Key` yang membuat server mengenali request ulangan.
 - Batasi jumlah percobaan. Client yang mengulang tanpa henti justru ikut membuat server kewalahan.
 
 <Aside type="caution">

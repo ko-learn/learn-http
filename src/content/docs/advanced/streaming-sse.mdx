@@ -11,7 +11,7 @@ Halaman lacak pesanan ingin menampilkan status baru begitu statusnya berubah, da
 
 ## Response yang datang bertahap
 
-Kalau server memanggil `res.write()` beberapa kali sebelum `res.end()`, Node belum tahu panjang body-nya saat header dikirim. Header `Content-Length` diganti `Transfer-Encoding: chunked`, dan body dikirim per potongan, format yang sempat kamu lihat di bab [Anatomi Request dan Response](../../dasar/request-response/). Server di bawah punya dua endpoint: `/checkout` untuk contoh ini, dan `/orders/7/status` untuk bagian berikutnya.
+Kalau server memanggil `res.write()` beberapa kali sebelum `res.end()`, Node belum tahu panjang body-nya saat header dikirim. Header `Content-Length` diganti `Transfer-Encoding: chunked`, dan body dikirim per potongan, format yang sempat kamu lihat di bab [Anatomi Request dan Response](../../basics/request-response/). Server di bawah punya dua endpoint: `/checkout` untuk contoh ini, dan `/orders/7/status` untuk bagian berikutnya.
 
 ```js title="server.js"
 import { createServer } from 'node:http';

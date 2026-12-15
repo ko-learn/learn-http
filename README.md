@@ -22,12 +22,12 @@ The lessons are located in `src/content/docs/`, with one folder per section:
 
 | Folder | Topics |
 |---|---|
-| `mulai/` | Introduction, setup |
-| `dasar/` | Requests and responses, URLs, methods, status codes |
-| `header-body/` | Headers, bodies and content types, content negotiation and compression |
+| `getting-started/` | Introduction, setup |
+| `basics/` | Requests and responses, URLs, methods, status codes |
+| `headers-body/` | Headers, bodies and content types, content negotiation and compression |
 | `state/` | Cookies and sessions, authentication, CORS, HTTPS and TLS |
 | `api/` | REST APIs, caching, rate limits and retries |
-| `lanjutan/` | Streaming with Server-Sent Events, HTTP versions |
+| `advanced/` | Streaming with Server-Sent Events, HTTP versions |
 
 The order of chapters in the sidebar is controlled by `sidebar.order` in each file's frontmatter.
 
