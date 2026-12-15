@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Sejauh ini curl cuma menampilkan body, misalnya `Halo dari toko coffee!`. Padahal teks yang bolak-balik di koneksi jauh lebih panjang, dan di bab ini kamu bakal membacanya baris demi baris, termasuk menulis satu request dengan tangan.
 
+![Satu request dibalas satu response](../../../assets/diagrams/request-response.svg)
+
 ## Request dilihat dari server
 
 Server berikut nggak punya halaman apa pun. Ia cuma melaporkan request yang ia terima dalam bentuk JSON. Baris `await text(req)` membaca body request sampai habis; caranya dibahas di bab [Body dan Content-Type](../../headers-body/body-content-type/).

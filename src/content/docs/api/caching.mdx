@@ -9,6 +9,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 Halaman katalog toko dibuka ribuan kali sehari, padahal daftar produknya cuma berubah beberapa kali. Kalau setiap kunjungan mengunduh ulang data yang sama, bandwidth dan waktu pengguna terbuang percuma.
 
+![Cache menjawab request yang sudah pernah dilayani](../../../assets/diagrams/cache-flow.svg)
+
 ## Cache-Control
 
 Server memberi tahu client dan cache di tengah jalan lewat header `Cache-Control`. Nilai yang paling sering dipakai:
