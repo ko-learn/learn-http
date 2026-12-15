@@ -38,12 +38,20 @@ import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
 	</Card>
 </CardGrid>
 
+<div class="home-split">
+
+<section>
+
 ## Setelah belajar di sini
 
 - Membaca request dan response HTTP mentah, lengkap dengan header dan status code.
 - Memilih method dan status code yang tepat untuk sebuah API.
 - Memahami cookie, session, CORS, dan HTTPS tanpa menebak-nebak.
 - Mengatur caching, rate limit, dan retry supaya API tetap sehat.
+
+</section>
+
+<section>
 
 ## Jalur belajar
 
@@ -59,12 +67,24 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 
 </Steps>
 
+</section>
+
+</div>
+
 ## Semua bab
+
+<div class="home-chapters">
+
+<section>
 
 ### Mulai
 
 - [Pengenalan HTTP](getting-started/introduction/): Apa saja yang terjadi sejak kamu menekan Enter di address bar sampai halaman muncul, peran client dan server, dan tempat HTTP dipakai sekarang.
 - [Persiapan](getting-started/setup/): Memasang curl dan Node.js, menjalankan server pertama di satu terminal sambil mengirim request dari terminal lain, dan membereskan port yang masih terpakai.
+
+</section>
+
+<section>
 
 ### Dasar
 
@@ -73,11 +93,19 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 - [Method](basics/method/): GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.
 - [Status Code](basics/status-code/): Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.
 
+</section>
+
+<section>
+
 ### Header dan Body
 
 - [Header](headers-body/header/): Format header, nama yang nggak peka huruf besar-kecil, header request dan response yang paling sering dipakai, header buatan sendiri, dan header yang muncul berkali-kali.
 - [Body dan Content-Type](headers-body/body-content-type/): Mengirim body sebagai JSON, form, atau multipart, membacanya di Node, dan menolak body yang rusak atau salah format dengan 400 dan 415.
 - [Negosiasi Konten dan Kompresi](headers-body/negotiation-compression/): Client meminta format, bahasa, dan kompresi lewat Accept, Accept-Language, dan Accept-Encoding, server memilih, dan Vary memberi tahu cache.
+
+</section>
+
+<section>
 
 ### State dan Keamanan
 
@@ -86,20 +114,40 @@ Kalau bingung mau mulai dari mana, ikuti urutan ini. Setiap langkah cuma beberap
 - [CORS](state/cors/): Kenapa browser memblokir request ke origin lain, cara server memberi izin lewat header Access-Control-*, dan apa yang terjadi saat preflight.
 - [HTTPS dan TLS](state/https-tls/): Apa yang dilindungi TLS, cara sertifikat dipercaya, server HTTPS dengan sertifikat self-signed, dan kenapa opsi -k di curl berbahaya.
 
+</section>
+
+<section>
+
 ### API
 
 - [REST API](api/rest-api/): Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.
 - [Caching](api/caching/): Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.
 - [Rate Limit dan Retry](api/rate-limit-retry/): Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.
 
+</section>
+
+<section>
+
 ### Lanjutan
 
 - [Streaming dan Server-Sent Events](advanced/streaming-sse/): Response yang dikirim sepotong demi sepotong lewat chunked transfer encoding, format Server-Sent Events, dan cara membacanya dari curl, Node, dan browser.
 - [HTTP/1.1, HTTP/2, dan HTTP/3](advanced/http-versions/): Keep-alive dan head-of-line blocking di HTTP/1.1, multiplexing di HTTP/2, QUIC di HTTP/3, dan seberapa banyak kode aplikasimu perlu berubah.
 
+</section>
+
+</div>
+
+<div class="home-split">
+
+<section>
+
 ## Cara pakai situs ini
 
 Contoh di situs ini memakai dua alat: curl untuk mengirim request dari terminal, dan Node.js untuk menjalankan server kecil. Tiap server ditulis lengkap dalam satu file, jadi kamu cukup menyalinnya, menjalankannya di satu terminal, lalu mengirim request dari terminal lain. Output yang ditampilkan berasal dari contoh itu sendiri, kecuali nilai seperti tanggal yang pasti beda di komputermu.
+
+</section>
+
+<section>
 
 ## Pertanyaan umum
 
@@ -123,5 +171,9 @@ Bab Lanjutan membahasnya. Singkatnya, semantiknya sama, yang berubah itu cara da
 Semua server contoh hanya mendengarkan di komputermu sendiri, jadi nggak ada yang terbuka ke internet.
 
 </details>
+
+</section>
+
+</div>
 
 <LinkCard title="Bab 1: Pengenalan HTTP" href="getting-started/introduction/" description="Apa yang terjadi saat browser membuka sebuah alamat, dan posisi HTTP di antara protokol lain." />
