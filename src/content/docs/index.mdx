@@ -5,7 +5,7 @@ template: splash
 hero:
   tagline: Belajar HTTP dari dekat dalam bahasa Indonesia. Tiap konsep dicoba langsung lewat curl dan server Node.js kecil.
   image:
-    html: "<div class=\"hero-term\" aria-hidden=\"true\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>http</span></div><pre>GET /products/42 HTTP/1.1\nHost: shop.example\nAccept: application/json\n\nHTTP/1.1 200 OK\nContent-Type: application/json\nCache-Control: max-age=60</pre></div>"
+    html: "<div class=\"hero-term\"><div class=\"hero-term__bar\"><i></i><i></i><i></i><span>terminal</span></div><pre>$ curl -i http://localhost:3000/old-shop</pre><pre>HTTP/1.1 301 Moved Permanently\nLocation: /products\nDate: Fri, 11 Dec 2026 13:41:45 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5\nTransfer-Encoding: chunked</pre><a class=\"hero-term__link\" href=\"basics/status-code/\">Dari bab Status Code</a></div>"
   actions:
     - text: Mulai belajar
       link: getting-started/introduction/
@@ -15,7 +15,7 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
 
 <div class="home-stats">
 	<div><strong>18</strong><span>bab pendek</span></div>
@@ -25,26 +25,38 @@ import { Card, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
 
 ## Isi materi
 
-<CardGrid>
-	<Card title="Mulai" icon="rocket">
-		Peran HTTP di balik tiap halaman web dan API, lalu menyiapkan curl dan Node.js buat latihan.
-	</Card>
-	<Card title="Dasar" icon="document">
-		Bentuk mentah request dan response, bagian-bagian URL, method, dan arti status code.
-	</Card>
-	<Card title="Header dan Body" icon="list-format">
-		Header yang paling sering dipakai, `Content-Type`, format body, negosiasi konten, dan kompresi.
-	</Card>
-	<Card title="State dan Keamanan" icon="approve-check">
-		Cookie dan session, autentikasi, CORS, dan hal yang sebenarnya dilindungi HTTPS.
-	</Card>
-	<Card title="API" icon="setting">
-		Merancang REST API, caching dengan `ETag`, serta menangani rate limit dan retry.
-	</Card>
-	<Card title="Lanjutan" icon="random">
-		Streaming dengan Server-Sent Events, dan beda HTTP/1.1, HTTP/2, serta HTTP/3.
-	</Card>
-</CardGrid>
+<div class="topic-grid">
+<a class="topic" href="getting-started/introduction/" data-section="getting-started" data-total="2">
+<strong class="topic__title">Mulai</strong>
+<span class="topic__desc">Peran HTTP di balik tiap halaman web dan API, lalu menyiapkan curl dan Node.js buat latihan.</span>
+<span class="topic__meta">2 bab · sekitar 5 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="basics/request-response/" data-section="basics" data-total="4">
+<strong class="topic__title">Dasar</strong>
+<span class="topic__desc">Bentuk mentah request dan response, bagian-bagian URL, method, dan arti status code.</span>
+<span class="topic__meta">4 bab · sekitar 15 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="headers-body/header/" data-section="headers-body" data-total="3">
+<strong class="topic__title">Header dan Body</strong>
+<span class="topic__desc">Header yang paling sering dipakai, <code>Content-Type</code>, format body, negosiasi konten, dan kompresi.</span>
+<span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="state/cookie-session/" data-section="state" data-total="4">
+<strong class="topic__title">State dan Keamanan</strong>
+<span class="topic__desc">Cookie dan session, autentikasi, CORS, dan hal yang sebenarnya dilindungi HTTPS.</span>
+<span class="topic__meta">4 bab · sekitar 15 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="api/rest-api/" data-section="api" data-total="3">
+<strong class="topic__title">API</strong>
+<span class="topic__desc">Merancang REST API, caching dengan <code>ETag</code>, serta menangani rate limit dan retry.</span>
+<span class="topic__meta">3 bab · sekitar 10 menit<em data-progress></em></span>
+</a>
+<a class="topic" href="advanced/streaming-sse/" data-section="advanced" data-total="2">
+<strong class="topic__title">Lanjutan</strong>
+<span class="topic__desc">Streaming dengan Server-Sent Events, dan beda HTTP/1.1, HTTP/2, serta HTTP/3.</span>
+<span class="topic__meta">2 bab · sekitar 5 menit<em data-progress></em></span>
+</a>
+</div>
 
 <div class="home-split">
 
