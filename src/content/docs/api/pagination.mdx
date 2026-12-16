@@ -47,6 +47,8 @@ Pertama, lambat pada halaman dalam. Database harus melewati sebanyak `offset` ba
 
 Pagination berbasis cursor memakai penanda posisi terakhir, biasanya id atau waktu. Klien meminta "10 baris setelah id 10". Database langsung melompat lewat indeks tanpa menghitung baris yang dilewati.
 
+![Alur pagination cursor](../../../assets/diagrams/cursor-flow.svg)
+
 ```js
 const orders = Array.from({ length: 25 }, (_, i) => ({ id: i + 1 }));
 
