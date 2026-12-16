@@ -9,7 +9,10 @@ import { Aside } from '@astrojs/starlight/components';
 
 Di Wi-Fi kafe, request login ke toko online melewati router dan jaringan milik orang lain. Kalau masih HTTP biasa, password di body request itu bisa dibaca, bahkan diubah, oleh siapa pun yang berada di jalur itu.
 
-![Handshake TLS](../../../assets/diagrams/tls-handshake.svg)
+
+![TLS](../../../assets/diagrams/tls-handshake.svg)
+
+Gambar: [Fleshgrinder](https://commons.wikimedia.org/wiki/File:Full_TLS_1.3_Handshake.svg), domain publik.
 
 ## Yang ditambahkan TLS
 
@@ -120,7 +123,7 @@ Hasilnya keluar, tapi pemeriksaan yang dilewati itu satu-satunya bukti bahwa kam
 
 ## Di production
 
-Untuk domain sungguhan, sertifikat gratis bisa didapat dari Let's Encrypt. Masa berlakunya pendek, jadi perpanjangannya diotomatiskan lewat program kayak certbot atau fitur bawaan reverse proxy. Setelah HTTPS jalan, server biasanya mengalihkan semua request `http://` ke `https://` dan mengirim header ini di setiap response:
+Untuk domain sungguhan, sertifikat gratis bisa didapat dari Let's Encrypt. Masa berlakunya pendek, jadi perpanjangan diotomatiskan lewat program kayak certbot atau fitur bawaan reverse proxy. Setelah HTTPS jalan, server mengalihkan semua request `http://` ke `https://` dan mengirim header ini di setiap response:
 
 ```http title="Response"
 Strict-Transport-Security: max-age=31536000; includeSubDomains
