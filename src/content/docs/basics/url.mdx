@@ -1,17 +1,17 @@
 ---
-title: URL
-description: Bagian-bagian URL, port bawaan, query string dan searchParams, percent-encoding, fragment yang nggak pernah dikirim, dan URL relatif.
+title: "URLs"
+description: "The parts of a URL, default ports, the query string and searchParams, percent-encoding, the fragment that is never sent, and relative URLs."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Link produk yang dibagikan pembeli lewat chat bisa sepanjang `https://shop.example:8443/products/7?color=black&size=42#reviews`. Tiap potongannya punya tugas sendiri, dan salah satunya bahkan nggak pernah sampai ke server.
+A product link that a buyer shares in a chat can be as long as `https://shop.example:8443/products/7?color=black&size=42#reviews`. Each piece has its own job, and one of them never even reaches the server.
 
-## Bagian-bagian URL
+## The parts of a URL
 
-Di Node, URL dibongkar dengan class `URL`, yang juga tersedia di browser:
+In Node, a URL is taken apart with the `URL` class, which is also available in the browser:
 
 ```js
 const url = new URL('https://shop.example:8443/products/7?color=black&size=42#reviews');
@@ -35,9 +35,9 @@ hash    : #reviews
 origin  : https://shop.example:8443
 ```
 
-Scheme `https` menentukan protokol sekaligus port bawaannya, dan Node menyebutnya `protocol` lengkap dengan titik dua. Host `shop.example` menunjuk server-nya, port `8443` pintu yang dituju di server itu, dan path `/products/7` menyebut resource yang diminta. Query string dimulai dari `?` dan berisi pasangan `name=value` yang dipisah `&`. Bagian setelah `#` disebut fragment. Gabungan scheme, host, dan port disebut origin, istilah yang nanti penting di bab [CORS](../../state/cors/).
+The scheme `https` sets the protocol and also its default port, and Node calls it `protocol`, with the colon. The host `shop.example` points to the server, the port `8443` is the door being used on that server, and the path `/products/7` names the resource that is asked for. The query string starts at `?` and holds `name=value` pairs separated by `&`. The part after `#` is called the fragment. The combination of scheme, host, and port is called the origin, a term that matters later in the chapter [CORS](../../state/cors/).
 
-Kalau port-nya sama dengan port bawaan scheme (80 untuk `http`, 443 untuk `https`), URL menghapusnya:
+If the port equals the scheme's default port (80 for `http`, 443 for `https`), the URL drops it:
 
 ```js
 console.log(new URL('https://shop.example:443/products').href);
@@ -53,11 +53,11 @@ http://shop.example/
 https://shop.example/Products
 ```
 
-Baris terakhir menunjukkan hal lain: nama host nggak membedakan huruf besar dan kecil, jadi Node menyeragamkannya, sementara path dibiarkan apa adanya karena server boleh membedakan `/Products` dan `/products`.
+The last line shows something else: host names are not case sensitive, so Node normalizes them, while the path is left as it is because a server may tell `/Products` and `/products` apart.
 
-## Query string dan searchParams
+## The query string and searchParams
 
-Membaca query string dengan memotong-motong string gampang salah. Pakai `url.searchParams`:
+Reading a query string by chopping up a string is easy to get wrong. Use `url.searchParams`:
 
 ```js
 const url = new URL('https://shop.example/products?color=black&color=white&size=42');
@@ -79,11 +79,11 @@ null true
 https://shop.example/products?color=black&color=white&size=43&sort=cheapest+price
 ```
 
-Nilainya selalu string, jadi `42` perlu diubah sendiri jadi angka. Kalau satu nama muncul dua kali, `get` mengambil yang pertama dan `getAll` mengambil semuanya. Nama yang nggak ada menghasilkan `null`. Waktu ditulis balik, spasi di `price termurah` jadi `+`.
+Values are always strings, so `42` has to be turned into a number by you. If one name appears twice, `get` takes the first and `getAll` takes all of them. A name that doesn't exist gives `null`. When it is written back, the space in `price lowest` becomes `+`.
 
 ## Percent-encoding
 
-URL cuma boleh berisi sebagian karakter ASCII. Karakter lain, dan karakter yang punya arti khusus seperti `&` atau `#`, ditulis sebagai `%` diikuti kode heksadesimal tiap byte-nya. Masalah muncul kalau nilai pencarian dirangkai langsung ke URL:
+A URL may only hold some ASCII characters. Other characters, and characters with a special meaning like `&` or `#`, are written as `%` followed by the hexadecimal code of each byte. Problems appear when a search value is glued straight into a URL:
 
 ```js
 const word = 'bread & jam';
@@ -104,11 +104,11 @@ https://shop.example/search?q=bread%20%26%20jam
 "bread & jam"
 ```
 
-Pada versi pertama, `new URL` memang mengubah spasi jadi `%20`, tapi `&` dibiarkan dan dianggap pemisah parameter. Akibatnya `q` cuma berisi `"bread "`, dan sisanya jadi parameter baru. `encodeURIComponent` juga mengubah `&` jadi `%26`, jadi nilainya utuh sampai tujuan. `searchParams.set` meng-encode nilai secara otomatis, dengan `+` untuk spasi.
+In the first version, `new URL` does turn the space into `%20`, but `&` is left alone and treated as a parameter separator. As a result `q` only holds `"bread "`, and the rest becomes a new parameter. `encodeURIComponent` also turns `&` into `%26`, so the value arrives whole. `searchParams.set` encodes values automatically, with `+` for a space.
 
-## Fragment tinggal di browser
+## The fragment stays in the browser
 
-Server ini menampilkan `req.url` apa adanya, lalu query yang sudah diurai:
+This server shows `req.url` as it is, then the query after parsing:
 
 ```js title="server.js"
 import http from 'node:http';
@@ -139,15 +139,15 @@ req.url: /search?q=bread%20%26%20jam
 query  : {"q":"bread & jam"}
 ```
 
-`#star-5` hilang di sisi server. Fragment cuma dipakai browser, misalnya buat menggulung halaman ke elemen dengan id yang sama, jadi curl dan browser sama-sama nggak mengirimnya. Request kedua juga memperlihatkan bahwa `req.url` masih dalam bentuk percent-encoding, dan `new URL(req.url, ...)` yang mengurainya.
+`#star-5` disappears on the server side. The fragment is only used by the browser, for example to scroll the page to the element with the same id, so neither curl nor the browser sends it. The second request also shows that `req.url` is still in percent-encoded form, and `new URL(req.url, ...)` is what parses it.
 
 <Aside type="caution">
-Selalu kutip URL yang berisi `?` atau `&` di terminal. Tanpa kutip, bash menganggap `&` sebagai perintah untuk menjalankan curl di background dan memotong URL-nya, sementara zsh di macOS menolak `?` dengan pesan `no matches found`.
+Always quote URLs that contain `?` or `&` in the terminal. Without quotes, bash reads `&` as a command to run curl in the background and cuts the URL short, while zsh on macOS rejects `?` with the message `no matches found`.
 </Aside>
 
-## URL relatif
+## Relative URLs
 
-Link di halaman HTML sering ditulis relatif, misalnya tujuannya cuma `ulasan`, dan browser menyusun alamat lengkapnya dari URL halaman yang sedang dibuka:
+Links in an HTML page are often written relative, for example with the destination just `reviews`, and the browser builds the full address from the URL of the page that is open:
 
 ```js
 const page = 'https://shop.example/products/7';
@@ -168,12 +168,12 @@ reviews                https://shop.example/products/reviews
 https://shop.example/products/7/reviews
 ```
 
-Yang sering mengejutkan ada di baris pertama: `ulasan` menggantikan segmen terakhir `7`, sehingga hasilnya `/products/reviews`. Kalau URL halamannya diakhiri `/`, seperti di baris terakhir, `ulasan` ditambahkan di belakang `7`.
+What often surprises people is in the first line: `reviews` replaces the last segment `7`, so the result is `/products/reviews`. If the page URL ends with `/`, as in the last line, `reviews` is added after `7`.
 
-## Ringkasan
+## Summary
 
-- URL terdiri dari scheme, host, port, path, query string, dan fragment. Port 80 dan 443 nggak ditulis kalau sesuai scheme-nya.
-- `searchParams` membaca dan menulis query string dengan benar, termasuk nama yang muncul berkali-kali.
-- Nilai yang berisi spasi, `&`, atau `#` harus di-encode, misalnya dengan `encodeURIComponent`.
-- Fragment nggak pernah dikirim ke server, dan `req.url` di Node masih dalam bentuk percent-encoding.
-- URL relatif diselesaikan terhadap URL halaman, dan ada atau nggaknya `/` di akhir mengubah hasilnya.
+- A URL is made of a scheme, host, port, path, query string, and fragment. Ports 80 and 443 aren't written when they match the scheme.
+- `searchParams` reads and writes the query string correctly, including names that appear several times.
+- A value with a space, `&`, or `#` has to be encoded, for example with `encodeURIComponent`.
+- The fragment is never sent to the server, and `req.url` in Node is still in percent-encoded form.
+- A relative URL is resolved against the page URL, and whether it ends with `/` changes the result.

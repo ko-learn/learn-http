@@ -1,30 +1,30 @@
 ---
-title: REST API
-description: Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.
+title: "REST API"
+description: "Design a product API with REST patterns, from URLs and methods to status codes, consistent error shapes, and pagination."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Aplikasi kasir, halaman toko, dan aplikasi mobile sama-sama butuh data produk dari server yang sama. Ketiganya bakal lebih gampang dibuat kalau URL, method, dan status code API-nya mengikuti pola yang bisa ditebak, dan pola yang paling umum namanya REST.
+A cashier app, a shop page, and a mobile app all need product data from the same server. All three are easier to build if the API's URLs, methods, and status codes follow a pattern that can be guessed, and the most common pattern is called REST.
 
-## Resource dan URL
+## Resources and URLs
 
-REST aslinya gaya arsitektur yang lebih luas, tapi dalam obrolan sehari-hari "REST API" biasanya berarti pola ini: URL menunjuk ke resource (kata benda), dan method yang menentukan aksinya. `/products` berarti kumpulan produk, `/products/7` berarti satu produk. URL kayak `/hapusProduk?id=7` menyelipkan aksi ke dalam URL, padahal itu tugas method.
+REST was originally a broader architectural style, but in everyday talk "REST API" usually means this pattern: the URL points to a resource (a noun), and the method decides the action. `/products` means a collection of products, `/products/7` means one product. A URL like `/deleteProduct?id=7` slips the action into the URL, when that is the job of the method.
 
-| Method | URL | Aksi | Status kalau berhasil |
+| Method | URL | Action | Status on success |
 | --- | --- | --- | --- |
-| GET | `/products` | ambil daftar | 200 |
-| POST | `/products` | tambah produk baru | 201 plus `Location` |
-| GET | `/products/7` | ambil satu produk | 200 |
-| PATCH | `/products/7` | ubah sebagian field | 200 |
-| PUT | `/products/7` | ganti seluruh isinya | 200 |
-| DELETE | `/products/7` | hapus | 204 tanpa body |
+| GET | `/products` | get the list | 200 |
+| POST | `/products` | add a new product | 201 plus `Location` |
+| GET | `/products/7` | get one product | 200 |
+| PATCH | `/products/7` | change some fields | 200 |
+| PUT | `/products/7` | replace the whole content | 200 |
+| DELETE | `/products/7` | delete | 204 with no body |
 
-## API produk di memori
+## A product API in memory
 
-Server berikut menyimpan produk di `Map`, jadi datanya kembali ke awal setiap kali server di-restart. Semua error dikirim dengan bentuk yang sama, `{"error":{"code":...,"message":...}}`, supaya client cukup menulis satu kode penanganan error.
+The server below keeps products in a `Map`, so the data goes back to the start every time the server restarts. All errors are sent in the same shape, `{"error":{"code":...,"message":...}}`, so a client only needs to write one piece of error handling.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -116,9 +116,9 @@ createServer(async (req, res) => {
 Server running at http://localhost:3000
 ```
 
-## Satu putaran CRUD
+## One round of CRUD
 
-Create, read, update, delete. Mulai dari menambah produk:
+Create, read, update, delete. Start by adding a product:
 
 ```bash
 curl -i -H 'Content-Type: application/json' \
@@ -138,7 +138,7 @@ Keep-Alive: timeout=5
 {"id":7,"name":"Toraja Coffee 250 g","price":92000}
 ```
 
-Status `201 Created` memberi tahu client bahwa resource baru udah dibuat, dan header `Location` menunjukkan alamatnya. Client nggak perlu menebak id yang dipakai server. Sisanya ambil, ubah harga, hapus, lalu ambil lagi:
+The status `201 Created` tells the client that a new resource was made, and the `Location` header shows its address. The client doesn't have to guess the id the server used. The rest is get, change the price, delete, then get again:
 
 ```bash
 curl http://localhost:3000/products/7
@@ -158,11 +158,11 @@ Keep-Alive: timeout=5
 {"error":{"code":"product_not_found","message":"Product 7 does not exist"}}
 ```
 
-PATCH cuma mengubah field yang dikirim, jadi `name` tetap utuh. DELETE menjawab `204 No Content` tanpa body, dan GET setelahnya mendapat error `products_tidak_ada` dengan status 404.
+PATCH only changes the fields that were sent, so `name` stays whole. DELETE answers `204 No Content` with no body, and the GET after it gets the error `product_not_found` with status 404.
 
-## Error yang konsisten
+## Consistent errors
 
-Sekarang coba tiga kesalahan yang paling sering dibuat client: produk tanpa harga, id yang nggak ada, dan method yang nggak didukung.
+Now try the three mistakes clients make most often: a product with no price, an id that doesn't exist, and a method that isn't supported.
 
 ```bash
 curl -w 'status %{http_code}\n' -H 'Content-Type: application/json' -d '{"name":"Green Tea"}' http://localhost:3000/products
@@ -186,21 +186,21 @@ Keep-Alive: timeout=5
 {"error":{"code":"method_not_allowed","message":"PUT is not supported on /products/1"}}
 ```
 
-`422` dipakai untuk JSON yang formatnya benar tapi isinya melanggar aturan, beda dengan `400` untuk body yang bahkan nggak bisa di-parse. Response `405` menyertakan header `Allow` berisi method yang diterima, jadi client tahu harus memakai apa.
+`422` is used for JSON that is well formed but whose contents break the rules, unlike `400` for a body that can't even be parsed. The `405` response includes an `Allow` header with the methods that are accepted, so the client knows what to use.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Endpoint buatan agent biasanya lolos di jalur sukses. Sebelum memercayainya, kirim tiga request yang salah dan cek status serta body-nya:
+<Aside type="tip" title="If an AI agent does the work">
+An endpoint an agent writes usually passes on the success path. Before you trust it, send three wrong requests and check the status and the body:
 
-- Field wajib hilang: `curl -i -H 'Content-Type: application/json' -d '{}' http://localhost:3000/products` harus dapat 422, bukan 201 atau 500.
-- Id yang nggak ada: `curl -i http://localhost:3000/products/99999` harus dapat 404 dengan bentuk error yang sama.
-- Method yang salah: `curl -i -X PUT http://localhost:3000/products/1` harus dapat 405 dengan header `Allow`.
+- A missing required field: `curl -i -H 'Content-Type: application/json' -d '{}' http://localhost:3000/products` should get 422, not 201 or 500.
+- An id that doesn't exist: `curl -i http://localhost:3000/products/99999` should get 404 with the same error shape.
+- The wrong method: `curl -i -X PUT http://localhost:3000/products/1` should get 405 with an `Allow` header.
 
-Setelah itu, kirim satu request yang valid lagi untuk memastikan server-nya nggak ikut mati.
+After that, send one valid request again to make sure the server didn't die too.
 </Aside>
 
 ## Pagination
 
-Daftar produk yang panjang dikirim per halaman lewat query parameter. Server ini memakai `page` dan `per_page`, dan ikut mengirim `total` supaya client bisa menghitung jumlah halaman:
+A long product list is sent page by page through query parameters. This server uses `page` and `per_page`, and also sends `total` so the client can work out the number of pages:
 
 ```bash
 curl 'http://localhost:3000/products?page=2&per_page=2'
@@ -210,11 +210,11 @@ curl 'http://localhost:3000/products?page=2&per_page=2'
 {"data":[{"id":3,"name":"Palm Sugar 500 g","price":30000},{"id":4,"name":"Cocoa Powder 200 g","price":45000}],"page":2,"per_page":2,"total":6}
 ```
 
-URL-nya perlu diberi tanda kutip, karena tanpa kutip shell membaca `&` sebagai perintah untuk menjalankan curl di background. Pagination dengan nomor halaman gampang dibuat, tapi item bisa tergeser kalau ada data baru masuk di antara dua request. API besar sering memakai cursor, misalnya `?setelah=6`, yang menunjuk item terakhir yang udah diterima client.
+The URL needs quotes, because without them the shell reads `&` as a command to run curl in the background. Pagination with page numbers is easy to build, but items can shift if new data comes in between two requests. Big APIs often use a cursor, for example `?after=6`, which points at the last item the client has received.
 
-## Ringkasan
+## Summary
 
-- URL menyebut resource (`/products`, `/products/7`), dan method menentukan aksinya.
-- Tambah data dijawab `201` plus `Location`, hapus dijawab `204` tanpa body.
-- Error memakai satu bentuk JSON yang sama, dengan status yang tepat: `400` untuk JSON rusak, `404` untuk resource yang nggak ada, `405` plus `Allow` untuk method yang salah, dan `422` untuk data yang melanggar aturan.
-- Daftar panjang dibagi lewat query parameter seperti `page` dan `per_page`, atau cursor kalau datanya sering berubah.
+- A URL names a resource (`/products`, `/products/7`), and the method decides the action.
+- Adding data is answered with `201` plus `Location`, and deleting is answered with `204` with no body.
+- Errors use one JSON shape, with the right status: `400` for broken JSON, `404` for a resource that doesn't exist, `405` plus `Allow` for the wrong method, and `422` for data that breaks the rules.
+- Long lists are split with query parameters like `page` and `per_page`, or a cursor if the data changes often.

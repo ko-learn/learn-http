@@ -1,17 +1,17 @@
 ---
-title: Autentikasi
-description: Cara server mengenali pengirim request lewat Basic auth, Bearer token, dan API key, plus beda status 401 dan 403.
+title: "Authentication"
+description: "How a server recognizes who sent a request through Basic auth, Bearer tokens, and API keys, plus the difference between 401 and 403."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Halaman admin toko cuma boleh dibuka pemiliknya, dan laporan penjualan cuma boleh diambil aplikasi yang kamu izinkan. Sebelum memutuskan boleh atau nggak, server harus tahu dulu siapa yang mengirim request, dan langkah itu disebut autentikasi.
+The shop's admin page may only be opened by its owner, and the sales report may only be fetched by an app you have allowed. Before deciding yes or no, the server has to know who sent the request first, and that step is called authentication.
 
 ## Basic auth
 
-Cara paling sederhana buat mengirim identitas di HTTP namanya Basic auth: username dan password ditempel di header `Authorization` di setiap request. Server di bawah melindungi `/admin` dengan cara itu, dan `/report` dengan token yang dibahas di bagian berikutnya.
+The simplest way to send an identity over HTTP is called Basic auth: a username and password are attached in the `Authorization` header on every request. The server below protects `/admin` this way, and `/report` with a token covered in the next section.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -53,7 +53,7 @@ createServer((req, res) => {
 Server running at http://localhost:3000
 ```
 
-Tanpa kredensial, server menjawab `401 Unauthorized` plus header `WWW-Authenticate` yang memberi tahu client skema login yang diterima. Browser yang menerima skema `Basic` langsung memunculkan dialog username dan password. Spesifikasi HTTP sebenarnya mewajibkan header ini di setiap 401. Login lewat form dan cookie nggak punya skema resmi untuk diisikan ke sana, jadi server di bab [Cookie dan Session](../cookie-session/), seperti banyak aplikasi web lain, mengirim 401 tanpa `WWW-Authenticate`.
+Without credentials, the server answers `401 Unauthorized` plus a `WWW-Authenticate` header that tells the client which login scheme is accepted. A browser that receives the `Basic` scheme immediately pops up a username and password dialog. The HTTP specification actually requires this header on every 401. Login through a form and cookies has no official scheme to put there, so the server in the chapter [Cookies and Sessions](../cookie-session/), like many other web apps, sends 401 without `WWW-Authenticate`.
 
 ```bash
 curl -i http://localhost:3000/admin
@@ -70,7 +70,7 @@ Content-Length: 31
 Username and password required
 ```
 
-Di curl, opsi `-u` yang mengisi header `Authorization` buat kamu:
+In curl, the option `-u` fills in the `Authorization` header for you:
 
 ```bash
 curl -u admin:secret http://localhost:3000/admin
@@ -80,9 +80,9 @@ curl -u admin:secret http://localhost:3000/admin
 Welcome to the admin page
 ```
 
-## Base64 cuma encoding
+## Base64 is only encoding
 
-Nilai yang dibuat `-u` berisi teks `admin:secret` yang di-encode ke base64. Encoding beda dengan enkripsi, karena siapa pun bisa membaliknya tanpa kunci apa pun:
+The value that `-u` makes holds the text `admin:secret` encoded in base64. Encoding is not encryption, because anyone can reverse it without any key:
 
 ```js
 const header = 'Basic ' + Buffer.from('admin:secret').toString('base64');
@@ -97,7 +97,7 @@ Basic YWRtaW46c2VjcmV0
 admin:secret
 ```
 
-Header hasil encode itu juga bisa dipakai ulang mentah-mentah oleh siapa pun yang sempat melihatnya:
+That encoded header can also be reused as it is by anyone who happened to see it:
 
 ```bash
 curl -H 'Authorization: Basic YWRtaW46c2VjcmV0' http://localhost:3000/admin
@@ -107,11 +107,11 @@ curl -H 'Authorization: Basic YWRtaW46c2VjcmV0' http://localhost:3000/admin
 Welcome to the admin page
 ```
 
-Makanya Basic auth, dan sebenarnya semua kredensial yang dikirim lewat header, cuma aman di atas [HTTPS](../https-tls/).
+That is why Basic auth, and really every credential sent through headers, is only safe over [HTTPS](../https-tls/).
 
-## Bearer token dan API key
+## Bearer tokens and API keys
 
-API biasanya memakai token: string acak yang diberikan server setelah login atau dibuat lewat dashboard, lalu dikirim lewat `Authorization: Bearer <token>`. "Bearer" artinya pemegang, dan memang begitu cara kerjanya: siapa pun yang memegang token dianggap pemiliknya. API key bekerja dengan cara serupa. Sebagian API memakai header `Authorization` juga, sebagian lagi header sendiri kayak `X-API-Key`.
+APIs usually use tokens: a random string that the server gives out after login or that is created in a dashboard, then sent through `Authorization: Bearer <token>`. "Bearer" means the holder, and that is exactly how it works: whoever holds the token is treated as its owner. An API key works in a similar way. Some APIs use the `Authorization` header here too, others use a header of their own like `X-API-Key`.
 
 ```bash
 curl -i http://localhost:3000/report
@@ -130,11 +130,11 @@ Token is missing or invalid
 Revenue today: Rp4.250.000
 ```
 
-Token kayak gini beda dengan session dari bab [Cookie dan Session](../cookie-session/). Cookie session dikirim browser secara otomatis dan datanya tersimpan di server, jadi session gampang dicabut. Token harus ditempel sendiri oleh client di setiap request, dan cocok buat aplikasi mobile, aplikasi kasir, atau server lain yang memanggil API-mu. Ada juga token yang membawa datanya sendiri plus tanda tangan, misalnya JWT. Server bisa memeriksanya tanpa membuka database, tapi token kayak gitu susah dicabut sebelum kedaluwarsa.
+A token like this is different from the session in the chapter [Cookies and Sessions](../cookie-session/). A session cookie is sent by the browser automatically and its data is kept on the server, so a session is easy to revoke. A token has to be attached by the client itself on every request, and it suits mobile apps, cashier apps, or other servers that call your API. There are also tokens that carry their own data plus a signature, such as a JWT. A server can check it without opening a database, but a token like that is hard to revoke before it expires.
 
-## 401 atau 403
+## 401 or 403
 
-`401` artinya server belum tahu siapa kamu, karena kredensialnya kosong atau salah. Kalau server udah tahu siapa kamu tapi kamu memang nggak punya izin, jawabannya `403 Forbidden`. Token Budi di bawah valid, hanya saja laporan cuma untuk pemilik:
+`401` means the server doesn't know who you are yet, because the credentials are empty or wrong. If the server already knows who you are but you really don't have permission, the answer is `403 Forbidden`. Budi's token below is valid, it's just that the report is only for the owner:
 
 ```bash
 curl -i -H 'Authorization: Bearer tok_cashier_3f9a' http://localhost:3000/report
@@ -150,19 +150,19 @@ Content-Length: 29
 Budi may not view the report
 ```
 
-Login ulang menolong client yang dapat 401, tapi nggak ada gunanya buat 403. Mengirim token yang sama berkali-kali juga nggak bakal mengubah jawabannya.
+Logging in again helps a client that gets 401, but it is no use for 403. Sending the same token many times also won't change the answer.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Saat agent menambahkan API key ke kode, cek tiga hal ini:
+<Aside type="tip" title="If an AI agent does the work">
+When an agent adds an API key to the code, check these three things:
 
-- Kuncinya dibaca dari environment variable, misalnya `process.env.TOKO_API_KEY`. Jalankan `git grep -n "tok_"` dengan awalan kuncimu, dan hasilnya harus kosong.
-- `git check-ignore .env` harus mencetak `.env`. Kalau output-nya kosong, file berisi kunci itu bakal ikut ter-commit.
-- Cari log yang mencetak header, misalnya dengan `grep -rn "console.log(req.headers" .`. Header `Authorization` yang masuk log sama bocornya dengan kunci yang di-commit.
+- The key is read from an environment variable, for example `process.env.SHOP_API_KEY`. Run `git grep -n "tok_"` with your key's prefix, and the result must be empty.
+- `git check-ignore .env` must print `.env`. If the output is empty, the file holding the key will get committed.
+- Look for logs that print headers, for example with `grep -rn "console.log(req.headers" .`. An `Authorization` header that ends up in a log is as leaked as a committed key.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `401` berarti server belum tahu siapa kamu, `403` berarti server tahu tapi izinnya nggak ada.
-- Response 401 membawa `WWW-Authenticate` yang menyebut skema login yang diterima, misalnya `Basic` atau `Bearer`.
-- Basic auth mengirim `username:password` dalam base64 yang gampang dibalik, jadi wajib lewat HTTPS.
-- Bearer token dan API key bekerja kayak kunci rumah: siapa pun yang memegangnya bisa masuk. Session cocok untuk browser, token untuk client lain.
+- `401` means the server doesn't know who you are yet, and `403` means the server knows but you aren't permitted.
+- A 401 response carries `WWW-Authenticate` naming the login scheme it accepts, for example `Basic` or `Bearer`.
+- Basic auth sends `username:password` in base64, which is easy to reverse, so it must go over HTTPS.
+- Bearer tokens and API keys work like a house key: whoever holds one can get in. A session fits browsers, and a token fits other clients.

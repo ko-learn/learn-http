@@ -1,17 +1,17 @@
 ---
-title: Method
-description: GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.
+title: "Methods"
+description: "GET, POST, PUT, PATCH, DELETE, HEAD, and OPTIONS, what safe and idempotent mean, 405 with the Allow header, and why GET must not change data."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Alamat `/orders` di toko dipakai buat dua hal: melihat daftar pesanan dan membuat pesanan baru. Server membedakan keduanya dari kata pertama di request line, yaitu method.
+The address `/orders` in the shop is used for two things: seeing the list of orders and creating a new order. The server tells them apart by the first word in the request line, which is the method.
 
-## Satu URL, beberapa method
+## One URL, several methods
 
-Server ini menyimpan pesanan di memori. `GET` dan `HEAD` ke `/orders` mengembalikan daftar, `POST` membuat pesanan baru, dan `DELETE` ke `/orders/1` menghapus pesanan nomor 1. Method lain dijawab `405 Method Not Allowed`, lengkap dengan header `Allow` yang menyebut method yang boleh dipakai.
+This server keeps orders in memory. `GET` and `HEAD` on `/orders` return the list, `POST` creates a new order, and `DELETE` on `/orders/1` deletes order number 1. Other methods are answered with `405 Method Not Allowed`, together with an `Allow` header that names the methods you can use.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -70,7 +70,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-Opsi `-d` membuat curl mengirim `POST`. Kirim pesanan yang sama dua kali, lalu lihat daftarnya dengan `GET`, method bawaan curl:
+The option `-d` makes curl send `POST`. Send the same order twice, then look at the list with `GET`, curl's default method:
 
 ```bash
 curl -d 'product=7&quantity=2' http://localhost:3000/orders
@@ -84,23 +84,23 @@ curl http://localhost:3000/orders
 [{"id":1,"product":7,"quantity":2},{"id":2,"product":7,"quantity":2}]
 ```
 
-Dua request yang persis sama menghasilkan dua pesanan. Ini sebabnya tombol "Bayar" yang diklik dua kali bisa membuat tagihan ganda kalau server nggak berjaga-jaga.
+Two identical requests produce two orders. That is why a "Pay" button clicked twice can create a double charge if the server doesn't guard against it.
 
-## Aman dan idempoten
+## Safe and idempotent
 
-Dua sifat ini menentukan apa yang boleh dilakukan client, browser, atau proxy terhadap sebuah request. Method disebut aman kalau nggak mengubah apa pun di server, jadi boleh dipanggil kapan saja tanpa akibat. Method disebut idempoten kalau mengirim request yang sama sekali atau sepuluh kali berakhir dengan keadaan server yang sama, sehingga aman diulang saat koneksi putus.
+These two properties decide what a client, browser, or proxy may do with a request. A method is called safe if it doesn't change anything on the server, so it can be called at any time with no consequences. A method is called idempotent if sending the same request once or ten times ends with the same server state, so it is safe to repeat when a connection drops.
 
-| Method | Dipakai untuk | Aman | Idempoten |
+| Method | Used for | Safe | Idempotent |
 | --- | --- | --- | --- |
-| `GET` | mengambil data | ya | ya |
-| `HEAD` | seperti `GET`, tanpa body | ya | ya |
-| `OPTIONS` | menanyakan method yang didukung | ya | ya |
-| `POST` | membuat data baru atau menjalankan aksi | nggak | nggak |
-| `PUT` | mengganti seluruh data di URL itu | nggak | ya |
-| `PATCH` | mengubah sebagian data | nggak | belum tentu |
-| `DELETE` | menghapus | nggak | ya |
+| `GET` | fetching data | yes | yes |
+| `HEAD` | like `GET`, with no body | yes | yes |
+| `OPTIONS` | asking which methods are supported | yes | yes |
+| `POST` | creating new data or running an action | no | no |
+| `PUT` | replacing all the data at that URL | no | yes |
+| `PATCH` | changing part of the data | no | not necessarily |
+| `DELETE` | deleting | no | yes |
 
-Method selain `GET` dan `POST` dipilih dengan `-X`. Body response `DELETE` di server ini kosong, jadi `-w '%{http_code}\n'` cukup untuk menampilkan status code-nya:
+Methods other than `GET` and `POST` are chosen with `-X`. The body of a `DELETE` response on this server is empty, so `-w '%{http_code}\n'` is enough to show its status code:
 
 ```bash
 curl -w '%{http_code}\n' -X DELETE http://localhost:3000/orders/1
@@ -112,11 +112,11 @@ curl -w '%{http_code}\n' -X DELETE http://localhost:3000/orders/1
 404
 ```
 
-Jawabannya beda, `204` lalu `404`, tapi keadaan server sesudahnya sama: pesanan nomor 1 sudah nggak ada. Idempoten berbicara soal efek di server, bukan soal response yang identik.
+The answers differ, `204` and then `404`, but the server state afterward is the same: order number 1 is gone. Idempotent is about the effect on the server, not about identical responses.
 
-## HEAD dan OPTIONS
+## HEAD and OPTIONS
 
-`HEAD` meminta header yang sama dengan `GET` tanpa body-nya. Di curl, opsinya `-I`:
+`HEAD` asks for the same headers as `GET` without its body. In curl, the option is `-I`:
 
 ```bash
 curl -I http://localhost:3000/orders
@@ -131,7 +131,7 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-`Content-Length` tetap memberi tahu ukuran body yang akan dikirim `GET`, jadi `HEAD` berguna buat mengecek ukuran atau keberadaan sesuatu tanpa mengunduhnya. `OPTIONS` menanyakan method apa saja yang diterima sebuah URL, dan server menjawabnya lewat header `Allow`. Header yang sama ikut dikirim saat method-nya ditolak:
+`Content-Length` still tells you the size of the body that `GET` would send, so `HEAD` is useful for checking the size or existence of something without downloading it. `OPTIONS` asks which methods a URL accepts, and the server answers through the `Allow` header. The same header is sent when a method is rejected:
 
 ```bash
 curl -i -X OPTIONS http://localhost:3000/orders
@@ -154,16 +154,16 @@ Transfer-Encoding: chunked
 ```
 
 <Aside type="caution">
-Jangan memakai `curl -X HEAD`. curl mengirim method `HEAD`, tapi tetap menunggu body yang nggak akan pernah datang, sehingga perintahnya menggantung. Pakai `-I`.
+Don't use `curl -X HEAD`. curl sends the `HEAD` method, but still waits for a body that will never come, so the command hangs. Use `-I`.
 </Aside>
 
-## GET nggak boleh mengubah data
+## GET must not change data
 
-Misalkan tombol batal dibuat sebagai link biasa ke `/orders/1/batal`, yang dikirim dengan `GET`. Aplikasi chat yang membuat pratinjau link, crawler mesin pencari, atau browser yang memuat halaman lebih awal bisa membuka link itu tanpa ada yang mengeklik, dan pesanan pun batal sendiri. Semua alat itu menganggap `GET` aman. Cache juga boleh menjawab `GET` tanpa meneruskannya ke server. Perubahan data harus lewat `POST`, `PUT`, `PATCH`, atau `DELETE`.
+Suppose a cancel button is made as an ordinary link to `/orders/1/cancel`, which is sent with `GET`. A chat app that builds link previews, a search engine crawler, or a browser that preloads pages can open that link with nobody clicking it, and the order is cancelled by itself. All those tools assume `GET` is safe. A cache may also answer `GET` without passing it on to the server. Changing data has to go through `POST`, `PUT`, `PATCH`, or `DELETE`.
 
-## Ringkasan
+## Summary
 
-- Method menentukan aksi terhadap sebuah URL. `/orders` bisa dibaca dengan `GET` dan ditambah dengan `POST`.
-- `GET`, `HEAD`, dan `OPTIONS` aman. `PUT` dan `DELETE` idempoten, tapi `POST` nggak, jadi dua `POST` yang sama membuat dua data.
-- Pakai `-X` untuk memilih method dan `-I` untuk `HEAD`, jangan `-X HEAD`.
-- Method yang ditolak dijawab `405` dengan header `Allow`, header yang sama dengan jawaban `OPTIONS`.
+- The method decides the action on a URL. `/orders` can be read with `GET` and added to with `POST`.
+- `GET`, `HEAD`, and `OPTIONS` are safe. `PUT` and `DELETE` are idempotent, but `POST` isn't, so two identical `POST`s make two records.
+- Use `-X` to choose a method and `-I` for `HEAD`, not `-X HEAD`.
+- A rejected method is answered with `405` and an `Allow` header, the same header as the `OPTIONS` answer.

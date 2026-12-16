@@ -1,17 +1,17 @@
 ---
 title: Learn HTTP
-description: Materi HTTP dalam bahasa Indonesia, dari bentuk request dan response sampai cookie, CORS, caching, dan streaming, dengan contoh curl dan Node.js yang bisa kamu jalankan.
+description: Learn HTTP from the shape of a request and response to cookies, CORS, caching, and streaming, with curl and Node.js examples you can run yourself.
 template: splash
 hero:
-  tagline: Belajar HTTP dari dekat dalam bahasa Indonesia. Tiap konsep dicoba langsung lewat curl dan server Node.js kecil.
+  tagline: Learn HTTP up close. Every idea is tried right away with curl and a small Node.js server.
   image:
     file: ../../assets/hero.svg
     alt: ""
   actions:
-    - text: Mulai belajar
+    - text: Start learning
       link: getting-started/introduction/
       icon: right-arrow
-    - text: Langsung ke CORS
+    - text: Jump to CORS
       link: state/cors/
       variant: minimal
 ---
@@ -19,31 +19,31 @@ hero:
 import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-stats">
-	<div><strong>20</strong><span>bab pendek</span></div>
-	<div><strong>6</strong><span>bagian materi</span></div>
-	<div><strong>105</strong><span>blok kode untuk dicoba</span></div>
+	<div><strong>20</strong><span>short chapters</span></div>
+	<div><strong>6</strong><span>sections</span></div>
+	<div><strong>105</strong><span>code blocks to try</span></div>
 </div>
 
-## Isi materi
+## What is inside
 
 <div class="home-chapters">
 
 <section class="chap" data-section="getting-started" data-total="2">
 <img class="chap__art" src="sections/getting-started.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Mulai
+### Getting started
 
-<p class="chap__desc">Peran HTTP di balik tiap halaman web dan API, lalu menyiapkan curl dan Node.js buat latihan.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__desc">What HTTP does behind every web page and API, then setting up curl and Node.js for practice.</p>
+<p class="chap__meta">2 chapters · about 5 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 2 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Mulai">
-<form method="dialog" class="chap__dialog-head"><strong>Mulai</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Getting started chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Getting started</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="getting-started/introduction/" title="Apa saja yang terjadi sejak kamu menekan Enter di address bar sampai halaman muncul, peran client dan server, dan tempat HTTP dipakai sekarang.">Pengenalan HTTP</a><small>3 mnt</small></li>
-<li><a href="getting-started/setup/" title="Memasang curl dan Node.js, menjalankan server pertama di satu terminal sambil mengirim request dari terminal lain, dan membereskan port yang masih terpakai.">Persiapan</a><small>3 mnt</small></li>
+<li><a href="getting-started/introduction/" title="What happens from the moment you press Enter in the address bar until the page shows up, the roles of client and server, and where HTTP is used today.">Introduction to HTTP</a><small>3 min</small></li>
+<li><a href="getting-started/setup/" title="Install curl and Node.js, run your first server in one terminal while sending requests from another, and clear a port that is still in use.">Setup</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -53,22 +53,22 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="basics" data-total="5">
 <img class="chap__art" src="sections/basics.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Dasar
+### Basics
 
-<p class="chap__desc">Bentuk mentah request dan response, bagian-bagian URL, method, dan arti status code.</p>
-<p class="chap__meta">5 bab · sekitar 18 menit<em data-progress></em></p>
+<p class="chap__desc">The raw shape of requests and responses, the parts of a URL, methods, and what status codes mean.</p>
+<p class="chap__meta">5 chapters · about 18 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 5 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 5 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Dasar">
-<form method="dialog" class="chap__dialog-head"><strong>Dasar</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Basics chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Basics</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="basics/request-response/" title="Bagian-bagian request dan response HTTP dalam bentuk teks mentahnya, dari request line dan header sampai baris kosong, body, dan CRLF.">Anatomi Request dan Response</a><small>3 mnt</small></li>
-<li><a href="basics/url/" title="Bagian-bagian URL, port bawaan, query string dan searchParams, percent-encoding, fragment yang nggak pernah dikirim, dan URL relatif.">URL</a><small>3 mnt</small></li>
-<li><a href="basics/method/" title="GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.">Method</a><small>3 mnt</small></li>
-<li><a href="basics/status-code/" title="Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.">Status Code</a><small>3 mnt</small></li>
-<li><a href="basics/curl-inspect/" title="Memakai curl untuk melihat status, header, dan badan respons, mengirim data dengan metode berbeda, dan mengikuti redirect, sehingga kamu bisa memeriksa API tanpa aplikasi tambahan.">Memeriksa Permintaan dengan curl</a><small>3 mnt</small></li>
+<li><a href="basics/request-response/" title="The parts of an HTTP request and response in their raw text form, from the request line and headers to the blank line, the body, and CRLF.">Anatomy of a Request and Response</a><small>3 min</small></li>
+<li><a href="basics/url/" title="The parts of a URL, default ports, the query string and searchParams, percent-encoding, the fragment that is never sent, and relative URLs.">URLs</a><small>3 min</small></li>
+<li><a href="basics/method/" title="GET, POST, PUT, PATCH, DELETE, HEAD, and OPTIONS, what safe and idempotent mean, 405 with the Allow header, and why GET must not change data.">Methods</a><small>3 min</small></li>
+<li><a href="basics/status-code/" title="The five classes of status code, the codes you meet most, redirects with curl -L, and how to choose the right code for an API.">Status Codes</a><small>3 min</small></li>
+<li><a href="basics/curl-inspect/" title="Use curl to see the status, headers, and response body, send data with different methods, and follow redirects, so you can check an API with no extra tools.">Inspecting Requests with curl</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -78,20 +78,20 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="headers-body" data-total="3">
 <img class="chap__art" src="sections/headers-body.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Header dan Body
+### Headers and Body
 
-<p class="chap__desc">Header yang paling sering dipakai, Content-Type, format body, negosiasi konten, dan kompresi.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__desc">The most used headers, Content-Type, body formats, content negotiation, and compression.</p>
+<p class="chap__meta">3 chapters · about 10 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 3 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Header dan Body">
-<form method="dialog" class="chap__dialog-head"><strong>Header dan Body</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Headers and Body chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Headers and Body</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="headers-body/header/" title="Format header, nama yang nggak peka huruf besar-kecil, header request dan response yang paling sering dipakai, header buatan sendiri, dan header yang muncul berkali-kali.">Header</a><small>3 mnt</small></li>
-<li><a href="headers-body/body-content-type/" title="Mengirim body sebagai JSON, form, atau multipart, membacanya di Node, dan menolak body yang rusak atau salah format dengan 400 dan 415.">Body dan Content-Type</a><small>3 mnt</small></li>
-<li><a href="headers-body/negotiation-compression/" title="Client meminta format, bahasa, dan kompresi lewat Accept, Accept-Language, dan Accept-Encoding, server memilih, dan Vary memberi tahu cache.">Negosiasi Konten dan Kompresi</a><small>3 mnt</small></li>
+<li><a href="headers-body/header/" title="The header format, names that ignore case, the request and response headers used most, custom headers, and headers that appear several times.">Headers</a><small>3 min</small></li>
+<li><a href="headers-body/body-content-type/" title="Send a body as JSON, a form, or multipart, read it in Node, and reject a broken or wrongly formatted body with 400 and 415.">Body and Content-Type</a><small>3 min</small></li>
+<li><a href="headers-body/negotiation-compression/" title="A client asks for a format, language, and compression through Accept, Accept-Language, and Accept-Encoding, the server chooses, and Vary tells caches.">Content Negotiation and Compression</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -101,21 +101,21 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="state" data-total="4">
 <img class="chap__art" src="sections/state.svg" alt="" width="240" height="96" loading="lazy" />
 
-### State dan Keamanan
+### State and Security
 
-<p class="chap__desc">Cookie dan session, autentikasi, CORS, dan hal yang sebenarnya dilindungi HTTPS.</p>
-<p class="chap__meta">4 bab · sekitar 15 menit<em data-progress></em></p>
+<p class="chap__desc">Cookies and sessions, authentication, CORS, and what HTTPS really protects.</p>
+<p class="chap__meta">4 chapters · about 15 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 4 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab State dan Keamanan">
-<form method="dialog" class="chap__dialog-head"><strong>State dan Keamanan</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="State and Security chapters">
+<form method="dialog" class="chap__dialog-head"><strong>State and Security</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="state/cookie-session/" title="Cara server mengenali client yang sama dari request ke request lewat cookie, lalu menyimpan data login di session.">Cookie dan Session</a><small>4 mnt</small></li>
-<li><a href="state/authentication/" title="Cara server mengenali pengirim request lewat Basic auth, Bearer token, dan API key, plus beda status 401 dan 403.">Autentikasi</a><small>3 mnt</small></li>
-<li><a href="state/cors/" title="Kenapa browser memblokir request ke origin lain, cara server memberi izin lewat header Access-Control-*, dan apa yang terjadi saat preflight.">CORS</a><small>3 mnt</small></li>
-<li><a href="state/https-tls/" title="Apa yang dilindungi TLS, cara sertifikat dipercaya, server HTTPS dengan sertifikat self-signed, dan kenapa opsi -k di curl berbahaya.">HTTPS dan TLS</a><small>4 mnt</small></li>
+<li><a href="state/cookie-session/" title="How a server recognizes the same client from one request to the next through cookies, then keeps login data in a session.">Cookies and Sessions</a><small>4 min</small></li>
+<li><a href="state/authentication/" title="How a server recognizes who sent a request through Basic auth, Bearer tokens, and API keys, plus the difference between 401 and 403.">Authentication</a><small>3 min</small></li>
+<li><a href="state/cors/" title="Why a browser blocks requests to another origin, how a server grants permission through the Access-Control-* headers, and what happens in a preflight.">CORS</a><small>3 min</small></li>
+<li><a href="state/https-tls/" title="What TLS protects, how certificates come to be trusted, an HTTPS server with a self-signed certificate, and why the -k option in curl is dangerous.">HTTPS and TLS</a><small>4 min</small></li>
 </ol>
 
 </dialog>
@@ -127,19 +127,19 @@ import { Icon } from '@astrojs/starlight/components';
 
 ### API
 
-<p class="chap__desc">Merancang REST API, caching dengan ETag, serta menangani rate limit dan retry.</p>
-<p class="chap__meta">4 bab · sekitar 13 menit<em data-progress></em></p>
+<p class="chap__desc">Designing a REST API, caching with ETag, and handling rate limits and retries.</p>
+<p class="chap__meta">4 chapters · about 13 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 4 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab API">
-<form method="dialog" class="chap__dialog-head"><strong>API</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="API chapters">
+<form method="dialog" class="chap__dialog-head"><strong>API</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="api/rest-api/" title="Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.">REST API</a><small>3 mnt</small></li>
-<li><a href="api/caching/" title="Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.">Caching</a><small>3 mnt</small></li>
-<li><a href="api/rate-limit-retry/" title="Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.">Rate Limit dan Retry</a><small>3 mnt</small></li>
-<li><a href="api/pagination/" title="Membagi daftar besar menjadi halaman dengan offset dan cursor, memahami kenapa offset melambat dan bisa melewatkan data, dan cara membaca tautan halaman berikutnya dari respons.">Pagination</a><small>3 mnt</small></li>
+<li><a href="api/rest-api/" title="Design a product API with REST patterns, from URLs and methods to status codes, consistent error shapes, and pagination.">REST API</a><small>3 min</small></li>
+<li><a href="api/caching/" title="Control the cache with Cache-Control, then save transfer with ETag, Last-Modified, and the 304 Not Modified response.">Caching</a><small>3 min</small></li>
+<li><a href="api/rate-limit-retry/" title="Limit requests with 429 and Retry-After, then write a client that repeats requests with exponential backoff and a timeout.">Rate Limits and Retries</a><small>3 min</small></li>
+<li><a href="api/pagination/" title="Split a big list into pages with offset and cursor, understand why offset gets slow and can skip data, and how to read the link to the next page from the response.">Pagination</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -149,19 +149,19 @@ import { Icon } from '@astrojs/starlight/components';
 <section class="chap" data-section="advanced" data-total="2">
 <img class="chap__art" src="sections/advanced.svg" alt="" width="240" height="96" loading="lazy" />
 
-### Lanjutan
+### Advanced
 
-<p class="chap__desc">Streaming dengan Server-Sent Events, dan beda HTTP/1.1, HTTP/2, serta HTTP/3.</p>
-<p class="chap__meta">2 bab · sekitar 5 menit<em data-progress></em></p>
+<p class="chap__desc">Streaming with Server-Sent Events, and how HTTP/1.1, HTTP/2, and HTTP/3 differ.</p>
+<p class="chap__meta">2 chapters · about 5 min<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 2 bab</button>
+<button type="button" class="chap__open" data-chap-open>View 2 chapters</button>
 
-<dialog class="chap__dialog" aria-label="Daftar bab Lanjutan">
-<form method="dialog" class="chap__dialog-head"><strong>Lanjutan</strong><button type="submit" aria-label="Tutup">&times;</button></form>
+<dialog class="chap__dialog" aria-label="Advanced chapters">
+<form method="dialog" class="chap__dialog-head"><strong>Advanced</strong><button type="submit" aria-label="Close">&times;</button></form>
 
 <ol class="chap__list">
-<li><a href="advanced/streaming-sse/" title="Response yang dikirim sepotong demi sepotong lewat chunked transfer encoding, format Server-Sent Events, dan cara membacanya dari curl, Node, dan browser.">Streaming dan Server-Sent Events</a><small>3 mnt</small></li>
-<li><a href="advanced/http-versions/" title="Keep-alive dan head-of-line blocking di HTTP/1.1, multiplexing di HTTP/2, QUIC di HTTP/3, dan seberapa banyak kode aplikasimu perlu berubah.">HTTP/1.1, HTTP/2, dan HTTP/3</a><small>3 mnt</small></li>
+<li><a href="advanced/streaming-sse/" title="Responses sent piece by piece with chunked transfer encoding, the Server-Sent Events format, and how to read it from curl, Node, and the browser.">Streaming and Server-Sent Events</a><small>3 min</small></li>
+<li><a href="advanced/http-versions/" title="Keep-alive and head-of-line blocking in HTTP/1.1, multiplexing in HTTP/2, QUIC in HTTP/3, and how much your application code needs to change.">HTTP/1.1, HTTP/2, and HTTP/3</a><small>3 min</small></li>
 </ol>
 
 </dialog>
@@ -174,11 +174,11 @@ import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-sample__text">
 
-## Seperti ini isi babnya
+## What a chapter looks like
 
-Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
+Every chapter has examples you can run, with their output.
 
-<a class="sample-link" href="basics/status-code/">Dari bab Status Code</a>
+<a class="sample-link" href="basics/status-code/">From the chapter Status Codes</a>
 
 </div>
 
@@ -186,51 +186,51 @@ Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
 
 </div>
 
-## Cocok untuk siapa
+## Who this is for
 
 <div class="fit">
-<div><Icon name="open-book" /><strong>Cocok untuk</strong><ul><li>Developer yang memakai fetch atau axios</li><li>Yang bingung status code, CORS, dan cache</li><li>Yang membangun atau memakai API</li></ul></div>
-<div><Icon name="setting" /><strong>Perlu disiapkan</strong><ul><li>Terminal dan curl</li><li>Node.js untuk server contoh</li><li>Dasar pemrograman</li></ul></div>
-<div><Icon name="approve-check" /><strong>Setelah selesai</strong><ul><li>Membaca request dan response mentah</li><li>Memilih method dan status code</li><li>Paham cookie, CORS, dan HTTPS</li></ul></div>
+<div><Icon name="open-book" /><strong>Good for</strong><ul><li>Developers who use fetch or axios</li><li>Anyone confused by status codes, CORS, and caches</li><li>Anyone building or using an API</li></ul></div>
+<div><Icon name="setting" /><strong>What you need</strong><ul><li>A terminal and curl</li><li>Node.js for the example servers</li><li>Basic programming</li></ul></div>
+<div><Icon name="approve-check" /><strong>When you finish</strong><ul><li>Read raw requests and responses</li><li>Pick the right method and status code</li><li>Understand cookies, CORS, and HTTPS</li></ul></div>
 </div>
 
-## Jalur belajar
+## Learning path
 
 <ol class="path">
-<li><strong>Mulai</strong><span><a href="getting-started/setup/">Persiapan</a><a href="basics/request-response/">Request dan Response</a></span></li>
-<li><strong>Dasar</strong><span><a href="basics/url/">URL</a><a href="basics/method/">Method</a><a href="basics/status-code/">Status Code</a><a href="basics/curl-inspect/">Memeriksa Permintaan dengan curl</a></span></li>
-<li><strong>Header dan Body</strong><span><a href="headers-body/header/">Header</a><a href="headers-body/body-content-type/">Body dan Content-Type</a></span></li>
-<li><strong>State dan Keamanan</strong><span><a href="state/cookie-session/">Cookie dan Session</a><a href="state/cors/">CORS</a><a href="state/https-tls/">HTTPS dan TLS</a></span></li>
+<li><strong>Getting started</strong><span><a href="getting-started/setup/">Setup</a><a href="basics/request-response/">Anatomy of a Request and Response</a></span></li>
+<li><strong>Basics</strong><span><a href="basics/url/">URLs</a><a href="basics/method/">Methods</a><a href="basics/status-code/">Status Codes</a><a href="basics/curl-inspect/">Inspecting Requests with curl</a></span></li>
+<li><strong>Headers and Body</strong><span><a href="headers-body/header/">Headers</a><a href="headers-body/body-content-type/">Body and Content-Type</a></span></li>
+<li><strong>State and Security</strong><span><a href="state/cookie-session/">Cookies and Sessions</a><a href="state/cors/">CORS</a><a href="state/https-tls/">HTTPS and TLS</a></span></li>
 <li><strong>API</strong><span><a href="api/rest-api/">REST API</a><a href="api/caching/">Caching</a><a href="api/pagination/">Pagination</a></span></li>
 </ol>
 
-## Cara belajar di sini
+## How learning works here
 
 <div class="how">
-<div><Icon name="document" /><strong>Bab pendek</strong><span>Rata-rata 3 menit per bab</span></div>
-<div><Icon name="laptop" /><strong>Bisa dicoba</strong><span>Contoh jalan di komputermu</span></div>
-<div><Icon name="approve-check" /><strong>Output dicek</strong><span>Cocokkan hasil baris demi baris</span></div>
-<div><Icon name="star" /><strong>Progres tersimpan</strong><span>Centang bab di browsermu</span></div>
+<div><Icon name="document" /><strong>Short chapters</strong><span>About 3 minutes each</span></div>
+<div><Icon name="laptop" /><strong>Runnable</strong><span>Examples run on your computer</span></div>
+<div><Icon name="approve-check" /><strong>Output checked</strong><span>Compare results line by line</span></div>
+<div><Icon name="star" /><strong>Progress saved</strong><span>Finished chapters get a tick in your browser</span></div>
 </div>
 
-## Pertanyaan umum
+## FAQ
 
 <div class="faq">
 <details>
-<summary>Perlu bisa pemrograman web?</summary>
-<p>Belum wajib. Contohnya memakai curl dan server Node.js kecil.</p>
+<summary>Do I need to know web programming?</summary>
+<p>Not required. The examples use curl and a small Node.js server.</p>
 </details>
 <details>
-<summary>HTTP/1.1, HTTP/2, dan HTTP/3 beda apa?</summary>
-<p>Semantiknya sama, yang berubah cara data dikirim.</p>
+<summary>How do HTTP/1.1, HTTP/2, and HTTP/3 differ?</summary>
+<p>The meaning is the same. What changes is how the data is sent.</p>
 </details>
 <details>
-<summary>Contohnya aman dijalankan?</summary>
-<p>Server contoh hanya aktif di komputermu sendiri.</p>
+<summary>Are the examples safe to run?</summary>
+<p>The example servers only run on your own computer.</p>
 </details>
 </div>
 
 <div class="cta">
-<div><strong>Mulai dari bab 1</strong><span>Pengenalan HTTP</span></div>
-<a href="getting-started/introduction/">Buka bab</a>
+<div><strong>Start with chapter 1</strong><span>Introduction to HTTP</span></div>
+<a href="getting-started/introduction/">Open chapter</a>
 </div>

@@ -22,12 +22,12 @@ The lessons are located in `src/content/docs/`, with one folder per section:
 
 | Folder | Topics |
 |---|---|
-| `getting-started/` | Introduction, setup |
-| `basics/` | Requests and responses, URLs, methods, status codes |
-| `headers-body/` | Headers, bodies and content types, content negotiation and compression |
-| `state/` | Cookies and sessions, authentication, CORS, HTTPS and TLS |
-| `api/` | REST APIs, caching, rate limits and retries |
-| `advanced/` | Streaming with Server-Sent Events, HTTP versions |
+| `getting-started/` | Introduction to HTTP, Setup |
+| `basics/` | Anatomy of a Request and Response, URLs, Methods, Status Codes, Inspecting Requests with curl |
+| `headers-body/` | Headers, Body and Content-Type, Content Negotiation and Compression |
+| `state/` | Cookies and Sessions, Authentication, CORS, HTTPS and TLS |
+| `api/` | REST API, Caching, Rate Limits and Retries, Pagination |
+| `advanced/` | Streaming and Server-Sent Events, HTTP/1.1, HTTP/2, and HTTP/3 |
 
 The order of chapters in the sidebar is controlled by `sidebar.order` in each file's frontmatter.
 

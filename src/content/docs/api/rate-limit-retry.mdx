@@ -1,17 +1,17 @@
 ---
-title: Rate Limit dan Retry
-description: Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.
+title: "Rate Limits and Retries"
+description: "Limit requests with 429 and Retry-After, then write a client that repeats requests with exponential backoff and a timeout."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Aplikasi kasir yang kena bug bisa mengirim request daftar produk ratusan kali per detik dan membuat server toko kewalahan. Karena itu banyak API membatasi jumlah request tiap client dalam selang waktu tertentu, dan client yang baik tahu cara menunggu sebelum mencoba lagi.
+A cashier app with a bug can send the product list request hundreds of times a second and overwhelm the shop's server. That is why many APIs limit how many requests each client can make in a given span of time, and a good client knows how to wait before trying again.
 
-## 429 dan Retry-After
+## 429 and Retry-After
 
-Server di bawah memakai fixed window: tiap alamat client boleh mengirim 3 request per 10 detik ke `/products`. Jendela waktunya mulai dihitung dari request pertama. Server ini juga punya `/stock` yang sengaja gagal dua kali dari tiap tiga request, dan `/slow` yang baru menjawab setelah 3 detik. Keduanya dipakai di bagian berikutnya.
+The server below uses a fixed window: each client address may send 3 requests per 10 seconds to `/products`. The window starts counting from the first request. This server also has `/stock`, which fails on purpose two times out of every three requests, and `/slow`, which only answers after 3 seconds. Both are used in the next parts.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -66,7 +66,7 @@ createServer((req, res) => {
 Server running at http://localhost:3000
 ```
 
-Kirim empat request berturut-turut, lalu lihat response kelima secara lengkap:
+Send four requests in a row, then look at the fifth response in full:
 
 ```bash
 for i in 1 2 3 4; do
@@ -93,11 +93,11 @@ Content-Length: 35
 Too many requests, try again later
 ```
 
-Request keempat langsung dapat `429 Too Many Requests`. Header `Retry-After: 10` bilang berapa detik client harus menunggu. Header `X-RateLimit-*` belum punya standar resmi, tapi banyak API memakai nama yang mirip untuk memberi tahu batas, sisa jatah, dan kapan jatahnya pulih. Sebagian API mengisi `X-RateLimit-Reset` dengan jumlah detik kayak di sini, sebagian lagi dengan Unix timestamp, jadi baca dokumentasi API yang kamu pakai. API LLM juga menjawab 429 kalau batas request atau token per menitnya terlampaui, jadi pola di bab ini langsung terpakai di sana.
+The fourth request gets `429 Too Many Requests` right away. The header `Retry-After: 10` says how many seconds the client has to wait. The `X-RateLimit-*` headers have no official standard, but many APIs use similar names to tell you the limit, the remaining quota, and when the quota comes back. Some APIs fill `X-RateLimit-Reset` with a number of seconds like here, others with a Unix timestamp, so read the documentation of the API you use. LLM APIs also answer 429 when the request or token limit per minute is exceeded, so the pattern in this chapter applies there directly.
 
-## Retry dengan exponential backoff
+## Retrying with exponential backoff
 
-Client yang dapat 429 atau 503 sebaiknya menunggu, lalu mencoba lagi dengan jeda yang makin panjang: 200 ms, 400 ms, 800 ms, dan seterusnya. Pola ini disebut exponential backoff. Kalau server mengirim `Retry-After`, angka itu yang dipakai.
+A client that gets 429 or 503 should wait, then try again with a longer and longer gap: 200 ms, 400 ms, 800 ms, and so on. This pattern is called exponential backoff. If the server sends `Retry-After`, that number is the one to use.
 
 ```js
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -125,23 +125,23 @@ attempt 2: 503, retrying in 400 ms
 result: 200 Coffee stock: 12
 ```
 
-Di kode sungguhan, jedanya perlu ditambah angka acak (jitter), misalnya `delay * (0.5 + Math.random())`. Tanpa jitter, seribu client yang gagal di detik yang sama bakal mencoba lagi di detik yang sama juga, dan server yang baru pulih langsung tumbang lagi. Contoh di atas sengaja tanpa jitter supaya output-nya selalu sama.
+In real code, the gap should have a random amount added (jitter), for example `delay * (0.5 + Math.random())`. Without jitter, a thousand clients that failed in the same second will retry in the same second too, and a server that just recovered goes down again. The example above leaves out jitter on purpose so the output is always the same.
 
-## Kapan boleh retry
+## When it is fine to retry
 
-Mengulang request cuma masuk akal kalau kegagalannya sementara dan request-nya aman diulang:
+Repeating a request only makes sense if the failure is temporary and the request is safe to repeat:
 
-- Status 429, 502, 503, 504, atau error jaringan dan timeout layak dicoba lagi. Status 400, 401, 404, atau 422 nggak bakal berubah walaupun diulang seratus kali.
-- GET, PUT, dan DELETE bersifat [idempoten](../../basics/method/), jadi mengulangnya nggak menambah efek. POST bisa membuat pesanan dobel, kecuali API-nya menerima header kayak `Idempotency-Key` yang membuat server mengenali request ulangan.
-- Batasi jumlah percobaan. Client yang mengulang tanpa henti justru ikut membuat server kewalahan.
+- Status 429, 502, 503, 504, or a network error and timeout are worth trying again. Status 400, 401, 404, or 422 won't change even if you repeat it a hundred times.
+- GET, PUT, and DELETE are [idempotent](../../basics/method/), so repeating them adds no effect. POST can create a duplicate order, unless the API accepts a header like `Idempotency-Key` that lets the server recognize a repeated request.
+- Limit the number of attempts. A client that retries without stopping makes the server even more overwhelmed.
 
 <Aside type="caution">
-Timeout pada POST nggak berarti request-nya gagal. Bisa jadi server udah membuat pesanan, cuma response-nya yang telat. Mengulang POST tanpa `Idempotency-Key` di situasi ini bisa menagih pembeli dua kali.
+A timeout on a POST doesn't mean the request failed. The server may already have created the order, and only the response was late. Retrying a POST without `Idempotency-Key` in this situation can charge the buyer twice.
 </Aside>
 
-## Timeout dengan AbortSignal
+## Timeouts with AbortSignal
 
-Tanpa batas waktu, `fetch` bisa menunggu sangat lama kalau server macet. `AbortSignal.timeout(ms)` membatalkan request setelah waktunya habis:
+Without a time limit, `fetch` can wait a very long time if the server is stuck. `AbortSignal.timeout(ms)` cancels the request when time runs out:
 
 ```js
 try {
@@ -155,11 +155,11 @@ try {
 TimeoutError: The operation was aborted due to timeout
 ```
 
-Endpoint `/slow` butuh 3 detik, jadi request-nya dibatalkan di 500 ms. Error dengan nama `TimeoutError` ini termasuk kegagalan sementara, jadi untuk request yang idempoten kamu bisa menangkapnya di dalam loop retry tadi.
+The `/slow` endpoint takes 3 seconds, so the request is cancelled at 500 ms. This error, named `TimeoutError`, counts as a temporary failure, so for an idempotent request you can catch it inside the retry loop from before.
 
-## Ringkasan
+## Summary
 
-- `429 Too Many Requests` menandakan batas request terlampaui, dan `Retry-After` memberi tahu berapa lama client harus menunggu.
-- Header `X-RateLimit-*` dipakai banyak API untuk menunjukkan batas dan sisa jatah, tapi format persisnya beda-beda.
-- Retry dengan exponential backoff plus jitter, batasi jumlah percobaannya, dan pakai `Retry-After` kalau ada.
-- Ulangi cuma kegagalan sementara (429, 5xx tertentu, error jaringan) pada request yang idempoten, dan selalu pasang timeout lewat `AbortSignal.timeout`.
+- `429 Too Many Requests` means the request limit was exceeded, and `Retry-After` tells the client how long to wait.
+- The `X-RateLimit-*` headers are used by many APIs to show the limit and the remaining quota, but the exact format differs.
+- Retry with exponential backoff plus jitter, limit the number of attempts, and use `Retry-After` when it is there.
+- Repeat only temporary failures (429, some 5xx, network errors) on idempotent requests, and always set a timeout with `AbortSignal.timeout`.

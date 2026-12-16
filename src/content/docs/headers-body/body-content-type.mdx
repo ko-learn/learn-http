@@ -1,17 +1,17 @@
 ---
-title: Body dan Content-Type
-description: Mengirim body sebagai JSON, form, atau multipart, membacanya di Node, dan menolak body yang rusak atau salah format dengan 400 dan 415.
+title: "Body and Content-Type"
+description: "Send a body as JSON, a form, or multipart, read it in Node, and reject a broken or wrongly formatted body with 400 and 415."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Saat pembeli menekan tombol Pesan, aplikasi toko mengirim data pesanannya di body request. Server cuma bisa membacanya dengan benar kalau tahu formatnya, dan format itu diumumkan lewat header `Content-Type`.
+When a buyer presses the Order button, the shop app sends the order data in the request body. The server can only read it correctly if it knows the format, and that format is announced through the `Content-Type` header.
 
-## Membaca body di Node
+## Reading the body in Node
 
-Body request datang sebagai stream, potongan demi potongan. Server berikut mengumpulkan semua potongannya, lalu mengembalikan `Content-Type` dan body yang ia terima. Untuk multipart, ada satu langkah tambahan yang dijelaskan sebentar lagi.
+A request body arrives as a stream, piece by piece. The server below collects all the pieces, then returns the `Content-Type` and the body it received. For multipart, there is one extra step explained in a moment.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -39,11 +39,11 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-Tiap `chunk` berupa `Buffer`. Potongan-potongan itu digabung dulu baru diubah jadi teks, karena satu huruf seperti `é` memakan dua byte dan bisa saja terbelah di dua potongan. Fungsi `text()` dari `node:stream/consumers`, yang dipakai di bab-bab sebelumnya, melakukan hal yang sama dalam satu baris.
+Each `chunk` is a `Buffer`. The pieces are joined first and only then turned into text, because a single letter like `é` takes two bytes and could be split across two pieces. The `text()` function from `node:stream/consumers`, used in the earlier chapters, does the same in one line.
 
-## JSON, form, dan multipart
+## JSON, forms, and multipart
 
-API modern umumnya memakai JSON. Opsi `--json` (curl 7.82 ke atas) mengirim `POST` dengan `Content-Type: application/json` sekaligus `Accept: application/json`:
+Modern APIs usually use JSON. The option `--json` (curl 7.82 and up) sends a `POST` with `Content-Type: application/json` and also `Accept: application/json`:
 
 ```bash
 curl --json '{"product":7,"quantity":2}' http://localhost:3000/orders
@@ -55,9 +55,9 @@ Content-Type: application/json
 {"product":7,"quantity":2}
 ```
 
-Ubuntu 22.04 masih membawa curl 7.81 yang belum mengenal `--json`. Di sana, ganti `--json '...'` dengan `-H 'Content-Type: application/json' -d '...'`.
+Ubuntu 22.04 still ships curl 7.81, which doesn't know `--json`. There, replace `--json '...'` with `-H 'Content-Type: application/json' -d '...'`.
 
-Form HTML biasa mengirim `application/x-www-form-urlencoded`, format yang sama dengan query string. Opsi `-d` mengirim teksnya apa adanya, sementara `--data-urlencode` meng-encode nilainya dulu:
+An ordinary HTML form sends `application/x-www-form-urlencoded`, the same format as a query string. The option `-d` sends the text as it is, while `--data-urlencode` encodes the value first:
 
 ```bash
 curl -d 'product=7' --data-urlencode 'note=no sugar, little ice' http://localhost:3000/orders
@@ -69,7 +69,7 @@ Content-Type: application/x-www-form-urlencoded
 product=7&note=no+sugar%2C+little+ice
 ```
 
-Untuk file, misalnya foto bukti transfer, dipakai `multipart/form-data`. Opsi `-F` membuat satu bagian per field, dan `@` di depan nama file berarti isi file itu yang dikirim:
+For files, for example a photo of a transfer receipt, `multipart/form-data` is used. The option `-F` makes one part per field, and an `@` in front of a file name means the contents of that file are sent:
 
 ```bash
 printf 'transfer 170000\n' > receipt.txt
@@ -92,11 +92,11 @@ transfer 170000
 --BOUNDARY--
 ```
 
-Setiap bagian dipisah oleh boundary, deretan karakter acak yang dipilih curl dan diumumkan di `Content-Type`. Karena acak, server contoh menggantinya dengan `BOUNDARY` supaya mudah dibaca. Tiap bagian punya header sendiri, dan file membawa `filename` serta `Content-Type`-nya sendiri. Format ini tahan untuk data biner, dan di server sungguhan pembacaannya biasanya diserahkan ke library. Untuk teks polos ada `text/plain; charset=utf-8`, dengan `charset` yang menyebut cara membaca byte-nya.
+Each part is separated by a boundary, a run of random characters chosen by curl and announced in `Content-Type`. Because it is random, the example server replaces it with `BOUNDARY` so it is easier to read. Each part has its own headers, and a file carries its own `filename` and `Content-Type`. This format holds up for binary data, and on a real server reading it is usually left to a library. For plain text there is `text/plain; charset=utf-8`, where `charset` says how to read the bytes.
 
-## Menolak body yang salah
+## Rejecting a bad body
 
-Endpoint pesanan yang serius cuma menerima format yang ia pahami. Versi baru `server.js` ini menolak selain JSON dengan `415 Unsupported Media Type`, dan menjawab JSON yang rusak dengan `400 Bad Request`:
+A serious order endpoint only accepts the formats it understands. The new version of `server.js` rejects anything other than JSON with `415 Unsupported Media Type`, and answers broken JSON with `400 Bad Request`:
 
 ```js title="server.js"
 import http from 'node:http';
@@ -133,7 +133,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-Kesalahan yang sering terjadi: mengirim teks JSON dengan `-d`, yang diberi label form oleh curl. Server membalas `415`, dan `-w` di sini menampilkan status code setelah body:
+A common mistake: sending JSON text with `-d`, which curl labels as a form. The server replies `415`, and `-w` here shows the status code after the body:
 
 ```bash
 curl -w 'status: %{http_code}\n' -d '{"product":7}' http://localhost:3000/orders
@@ -150,15 +150,15 @@ status: 400
 status: 201
 ```
 
-Bagian `.split(';')[0]` membuang parameter seperti `; charset=utf-8`, sehingga `application/json; charset=utf-8` tetap diterima.
+The part `.split(';')[0]` drops parameters like `; charset=utf-8`, so `application/json; charset=utf-8` is still accepted.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Uji endpoint buatan agent dengan JSON rusak: `curl -i -H 'Content-Type: application/json' -d '{broken' http://localhost:3000/orders`. Jawaban yang benar `400`. Kalau yang keluar `500`, `curl: (52) Empty reply from server`, atau request berikutnya gagal dengan `curl: (7)`, berarti `JSON.parse` dibiarkan melempar error dan server-nya ikut mati. Cari `JSON.parse` di kodenya dan pastikan ada `try`/`catch` di sekitarnya.
+<Aside type="tip" title="If an AI agent does the work">
+Test an endpoint an agent wrote with broken JSON: `curl -i -H 'Content-Type: application/json' -d '{broken' http://localhost:3000/orders`. The right answer is `400`. If you get `500`, `curl: (52) Empty reply from server`, or the next request fails with `curl: (7)`, then `JSON.parse` was allowed to throw and the server died too. Look for `JSON.parse` in its code and make sure there is a `try`/`catch` around it.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Body selalu ditemani `Content-Type`: `application/json` untuk API, `application/x-www-form-urlencoded` untuk form, `multipart/form-data` untuk file, dan `text/plain; charset=utf-8` untuk teks.
-- Di Node, kumpulkan semua potongan body dulu, baru ubah jadi teks atau parse sebagai JSON.
-- `--json` mengirim JSON dengan header yang benar, sementara `-d` memberi label form dan `-F` membuat multipart.
-- Format yang nggak didukung dijawab `415`, JSON rusak dijawab `400`, dan keduanya nggak boleh membuat server crash.
+- A body always travels with a `Content-Type`: `application/json` for APIs, `application/x-www-form-urlencoded` for forms, `multipart/form-data` for files, and `text/plain; charset=utf-8` for text.
+- In Node, collect all the body pieces first, then turn them into text or parse them as JSON.
+- `--json` sends JSON with the right header, while `-d` labels it as a form and `-F` makes multipart.
+- An unsupported format is answered with `415`, broken JSON with `400`, and neither may crash the server.

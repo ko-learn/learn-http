@@ -1,28 +1,28 @@
 ---
-title: Pengenalan HTTP
-description: Apa saja yang terjadi sejak kamu menekan Enter di address bar sampai halaman muncul, peran client dan server, dan tempat HTTP dipakai sekarang.
+title: "Introduction to HTTP"
+description: "What happens from the moment you press Enter in the address bar until the page shows up, the roles of client and server, and where HTTP is used today."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Kamu membuka `https://shop.example/products/7`, dan kurang dari sedetik kemudian halaman kopi Gayo muncul lengkap dengan harganya. Di sela waktu sesingkat itu, browser-mu sempat berkirim pesan dengan komputer lain, dan pesan-pesan itu mengikuti aturan bernama HTTP (Hypertext Transfer Protocol).
+You open `https://shop.example/products/7`, and less than a second later the page for Gayo coffee appears with its price. In that short span, your browser exchanged messages with another computer, and those messages follow rules called HTTP (Hypertext Transfer Protocol).
 
-## Dari Enter sampai halaman tampil
+## From Enter to the page
 
-Urutannya kira-kira begini:
+The order goes roughly like this:
 
-1. Browser mencari alamat IP milik `shop.example` lewat DNS.
-2. Browser membuka koneksi TCP ke alamat itu di port 443, port standar `https`. Untuk `http` biasa, port-nya 80.
-3. Browser dan server melakukan jabat tangan TLS: server menunjukkan sertifikat, lalu keduanya menyepakati kunci enkripsi.
-4. Browser mengirim request HTTP yang intinya meminta `/products/7`.
-5. Server membalas dengan response berisi kode status, header, dan body berupa HTML.
-6. HTML itu merujuk ke file CSS, JavaScript, dan gambar, dan tiap file diminta lewat request baru.
+1. The browser looks up the IP address of `shop.example` through DNS.
+2. The browser opens a TCP connection to that address on port 443, the standard `https` port. For plain `http`, the port is 80.
+3. The browser and server do a TLS handshake: the server shows a certificate, then the two agree on an encryption key.
+4. The browser sends an HTTP request that basically asks for `/products/7`.
+5. The server replies with a response holding a status code, headers, and a body of HTML.
+6. That HTML refers to CSS, JavaScript, and image files, and each file is requested through a new request.
 
-Untuk request berikutnya, langkah 1 sampai 3 sering terlewat karena hasil DNS disimpan sementara dan koneksi yang sudah terbuka dipakai ulang.
+For the next requests, steps 1 to 3 are often skipped because the DNS result is kept for a while and a connection that is already open gets reused.
 
-Request dan response-nya sendiri berupa teks. Nanti kamu bakal menjalankan toko versi mini di `localhost:3000`, dan request curl untuk produk nomor 7 di sana bentuknya begini:
+The request and response themselves are text. Later you will run a mini version of the shop at `localhost:3000`, and a curl request for product number 7 there looks like this:
 
 ```http
 GET /products/7 HTTP/1.1
@@ -31,7 +31,7 @@ User-Agent: curl/8.7.1
 Accept: */*
 ```
 
-Server menjawab dengan teks seperti ini:
+The server answers with text like this:
 
 ```http
 HTTP/1.1 200 OK
@@ -44,35 +44,35 @@ Content-Length: 48
 {"id":7,"name":"Gayo Coffee 250 g","price":85000}
 ```
 
-Angka `200` di baris pertama berarti permintaannya berhasil. Baris-baris lainnya dibedah di bab [Anatomi Request dan Response](../../basics/request-response/).
+The number `200` on the first line means the request succeeded. The other lines are taken apart in the chapter [Anatomy of a Request and Response](../../basics/request-response/).
 
-## Client dan server
+## Client and server
 
-Yang mengirim request disebut client, yang menjawab disebut server. Browser, curl, dan aplikasi toko di HP semuanya client. Server menunggu di sebuah port dan cuma menjawab. Setiap response di HTTP selalu membalas satu request, jadi server nggak pernah memulai percakapan.
+The one that sends a request is called the client, and the one that answers is called the server. A browser, curl, and the shop app on a phone are all clients. A server waits on a port and only answers. Every response in HTTP always replies to one request, so a server never starts the conversation.
 
-Peran ini ditentukan per percakapan. Backend toko jadi server bagi aplikasi HP, lalu berganti jadi client waktu menanyakan ongkos kirim ke API jasa ekspedisi.
+These roles are set per conversation. The shop's backend is a server for the phone app, then turns into a client when it asks a shipping company's API for the delivery cost.
 
-## Stateless dan berbentuk teks
+## Stateless and text-based
 
-Saat kamu menambah produk 7 ke keranjang, server menerima request yang berdiri sendiri. Ia nggak ingat request sebelumnya dan nggak tahu siapa pengirimnya, kecuali request itu membawa penanda, biasanya cookie berisi id session atau token di header. Sifat ini disebut stateless.
+When you add product 7 to the cart, the server gets a request that stands on its own. It doesn't remember earlier requests and doesn't know who sent it, unless the request carries a marker, usually a cookie holding a session id or a token in a header. This property is called stateless.
 
-Di HTTP/1.1 pesannya berupa teks, kayak contoh di atas. HTTP/2 dan HTTP/3 mengemas isi yang sama ke dalam frame biner, tapi method, header, dan status code-nya tetap sama.
+In HTTP/1.1 the messages are text, like the example above. HTTP/2 and HTTP/3 pack the same content into binary frames, but the methods, headers, and status codes stay the same.
 
-## Di mana HTTP dipakai
+## Where HTTP is used
 
-Selain halaman web, aplikasi toko di HP mengambil `/products` dalam bentuk JSON, dan layanan di balik layar saling memanggil lewat REST API. API model bahasa (LLM) juga memakai HTTP: prompt dikirim sebagai JSON dalam request `POST`, dan jawabannya sering dialirkan sepotong demi sepotong. Webhook membalik arahnya. Setelah pembeli membayar, payment gateway yang mengirim request ke server toko buat memberi kabar.
+Besides web pages, the shop app on a phone fetches `/products` as JSON, and services behind the scenes call each other through REST APIs. Language model (LLM) APIs use HTTP too: the prompt is sent as JSON in a `POST` request, and the answer is often streamed piece by piece. Webhooks flip the direction. After a buyer pays, the payment gateway sends a request to the shop's server to let it know.
 
-## Lapisan di bawah HTTP
+## The layers under HTTP
 
-HTTP cuma mengatur isi pesan. TCP memastikan byte sampai utuh dan berurutan, IP mengantar paket ke alamat yang benar, dan untuk `https` ada TLS di antara HTTP dan TCP yang mengenkripsi semuanya. HTTP/3 menukar TCP dengan QUIC di atas UDP. Pembagian ini membantu waktu debugging: kalau curl gagal dengan pesan seperti `Could not resolve host` atau `Failed to connect` tanpa status code, masalahnya ada di DNS atau koneksi, belum sampai ke HTTP.
+HTTP only handles the contents of the message. TCP makes sure the bytes arrive whole and in order, IP delivers packets to the right address, and for `https` there is TLS between HTTP and TCP that encrypts everything. HTTP/3 swaps TCP for QUIC on top of UDP. This split helps when debugging: if curl fails with a message like `Could not resolve host` or `Failed to connect` with no status code, the problem is in DNS or the connection, and hasn't reached HTTP yet.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Laporan seperti "endpoint `/products/7` sudah mengembalikan data produk" belum tentu akurat. Minta output lengkap `curl -i http://localhost:3000/products/7`, atau jalankan sendiri, lalu cek kode di baris pertama (`200`, bukan `404` atau `500`), header `Content-Type` (`application/json`, bukan halaman error HTML), dan isi body-nya.
+<Aside type="tip" title="If an AI agent does the work">
+A report like "the endpoint `/products/7` now returns the product data" isn't necessarily accurate. Ask for the full output of `curl -i http://localhost:3000/products/7`, or run it yourself, then check the code on the first line (`200`, not `404` or `500`), the `Content-Type` header (`application/json`, not an HTML error page), and the contents of the body.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Membuka URL melibatkan DNS, koneksi TCP (plus TLS untuk `https`), lalu request dan response. Tiap CSS, script, atau gambar butuh request sendiri.
-- Client selalu bertanya duluan, dan program yang sama bisa jadi server sekaligus client di percakapan lain.
-- HTTP stateless, jadi cookie atau token harus ikut di setiap request.
-- Error tanpa status code datang dari lapisan di bawah HTTP, misalnya DNS atau TCP.
+- Opening a URL involves DNS, a TCP connection (plus TLS for `https`), then a request and response. Each CSS file, script, or image needs a request of its own.
+- The client always asks first, and the same program can be a server and a client in different conversations.
+- HTTP is stateless, so a cookie or token has to come along with every request.
+- An error with no status code comes from a layer below HTTP, such as DNS or TCP.

@@ -1,31 +1,31 @@
 ---
-title: Caching
-description: Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.
+title: "Caching"
+description: "Control the cache with Cache-Control, then save transfer with ETag, Last-Modified, and the 304 Not Modified response."
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Halaman katalog toko dibuka ribuan kali sehari, padahal daftar produknya cuma berubah beberapa kali. Kalau setiap kunjungan mengunduh ulang data yang sama, bandwidth dan waktu pengguna terbuang percuma.
+A shop's catalog page is opened thousands of times a day, yet the product list only changes a few times. If every visit downloads the same data again, bandwidth and the user's time are wasted.
 
 ## Cache-Control
 
-Cache di tengah jalan menyimpan response dari server lalu menjawab request berikutnya sendiri, seperti pada gambar berikut.
+A cache in the middle keeps the server's response and answers the next requests itself, as in the picture below.
 
-![Cache miss dan cache hit](../../../assets/diagrams/cache-flow.svg)
+![Cache miss and cache hit](../../../assets/diagrams/cache-flow.svg)
 
-Gambar: [CharlyBorkly](https://commons.wikimedia.org/wiki/File:HTTP_Proxy_Caching.svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+Image: [CharlyBorkly](https://commons.wikimedia.org/wiki/File:HTTP_Proxy_Caching.svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-Server memberi tahu client dan cache di tengah jalan lewat header `Cache-Control`. Nilai yang paling sering dipakai:
+The server tells the client and any caches in the middle through the `Cache-Control` header. The values used most:
 
-- `max-age=3600`: response boleh dipakai ulang selama 3600 detik tanpa bertanya lagi ke server.
-- `no-cache`: boleh disimpan, tapi harus divalidasi ke server setiap kali mau dipakai.
-- `no-store`: jangan disimpan sama sekali. Cocok untuk halaman akun atau data pembayaran.
-- `private`: cuma cache milik satu pengguna, yaitu browser, yang boleh menyimpannya.
-- `public`: cache bersama juga boleh menyimpannya, termasuk CDN, jaringan server cache di banyak kota yang menyajikan response dari lokasi terdekat dengan pengguna.
+- `max-age=3600`: the response may be reused for 3600 seconds without asking the server again.
+- `no-cache`: it may be stored, but has to be validated with the server every time before it is used.
+- `no-store`: don't store it at all. Good for account pages or payment data.
+- `private`: only a cache that belongs to one user, which is the browser, may store it.
+- `public`: shared caches may store it too, including a CDN, a network of cache servers in many cities that serves responses from the location closest to the user.
 
-Server berikut memakai dua strategi. Daftar produk sering berubah, jadi diberi `no-cache` plus `ETag`. Daftar kategori jarang berubah, jadi diberi `max-age` plus `Last-Modified`.
+The server below uses two strategies. The product list changes often, so it gets `no-cache` plus `ETag`. The category list rarely changes, so it gets `max-age` plus `Last-Modified`.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -102,11 +102,11 @@ Content-Length: 102
 [{"id":7,"name":"Gayo Coffee 250 g","price":85000},{"id":8,"name":"Jasmine Tea 100 g","price":25000}]
 ```
 
-curl sendiri nggak punya cache, jadi efek `max-age` cuma terasa di browser atau CDN. Yang bisa kamu amati dengan curl tinggal validasi ulang di dua bagian berikutnya.
+curl has no cache of its own, so the effect of `max-age` is only felt in a browser or a CDN. What you can observe with curl is the revalidation in the next two parts.
 
-## ETag dan If-None-Match
+## ETag and If-None-Match
 
-`ETag` berisi sidik jari isi response. Server ini menghitungnya dari hash SHA-256 body, jadi nilainya otomatis berubah begitu datanya berubah. Client yang menyimpan response mengirim ETag itu lagi di header `If-None-Match`, yang kurang lebih berarti "kirim ulang kalau isinya udah beda". Kalau ternyata masih sama, server menjawab `304 Not Modified` tanpa body. Perintah pertama di bawah menyimpan body ke `catalog.json` sekaligus mengambil nilai ETag-nya lewat `-w '%header{etag}'`, fitur yang ada sejak curl 7.84. Di curl 7.81 bawaan Ubuntu 22.04, lihat nilainya dengan `curl -s -D - -o /dev/null http://localhost:3000/products | grep -i etag`, lalu salin ke perintah berikutnya.
+`ETag` holds a fingerprint of the response contents. This server computes it from the SHA-256 hash of the body, so the value changes by itself when the data changes. A client that stored the response sends that ETag back in the `If-None-Match` header, which roughly means "send it again if the contents are different now". If it is still the same, the server answers `304 Not Modified` with no body. The first command below saves the body to `catalog.json` and also gets the ETag value through `-w '%header{etag}'`, a feature that exists since curl 7.84. With the curl 7.81 that ships with Ubuntu 22.04, see the value with `curl -s -D - -o /dev/null http://localhost:3000/products | grep -i etag`, then copy it into the next command.
 
 ```bash
 etag=$(curl -o catalog.json -w '%header{etag}' http://localhost:3000/products)
@@ -124,7 +124,7 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-Response 304 cuma berisi header, jadi yang lewat jaringan jauh lebih sedikit, dan client memakai `catalog.json` yang udah dipegangnya. Sekarang ubah harga satu produk, lalu kirim lagi ETag yang lama:
+A 304 response holds only headers, so much less goes over the network, and the client uses the `catalog.json` it already has. Now change the price of one product, then send the old ETag again:
 
 ```bash
 etag=$(curl -o catalog.json -w '%header{etag}' http://localhost:3000/products)
@@ -145,15 +145,15 @@ Content-Length: 102
 [{"id":7,"name":"Gayo Coffee 250 g","price":89000},{"id":8,"name":"Jasmine Tea 100 g","price":25000}]
 ```
 
-ETag-nya nggak cocok lagi, jadi server mengirim data baru lengkap dengan ETag barunya.
+The ETag no longer matches, so the server sends the new data with its new ETag.
 
 <Aside type="caution">
-`no-cache` sering disangka "jangan di-cache". Header itu tetap mengizinkan penyimpanan, cuma mewajibkan validasi ulang. Untuk data yang sama sekali nggak boleh tersimpan, pakai `no-store`.
+`no-cache` is often mistaken for "don't cache". That header still allows storing, it only requires revalidation. For data that must not be stored at all, use `no-store`.
 </Aside>
 
-## Last-Modified dan If-Modified-Since
+## Last-Modified and If-Modified-Since
 
-Cara yang lebih tua memakai tanggal. Server mengirim `Last-Modified`, client mengirimnya balik di `If-Modified-Since`, dan server menjawab 304 kalau datanya belum berubah sejak tanggal itu:
+An older way uses dates. The server sends `Last-Modified`, the client sends it back in `If-Modified-Since`, and the server answers 304 if the data hasn't changed since that date:
 
 ```bash
 curl -i http://localhost:3000/categories
@@ -179,15 +179,15 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-Ketelitian tanggal HTTP cuma sampai detik, jadi data yang berubah dua kali dalam satu detik bisa lolos. ETag nggak punya masalah itu, dan kalau request membawa keduanya, server wajib mengutamakan `If-None-Match`.
+The precision of an HTTP date is only down to the second, so data that changes twice within one second can slip through. ETag doesn't have that problem, and if a request carries both, the server must give priority to `If-None-Match`.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Kalau agent menambahkan header cache, cek endpoint yang berisi data milik pengguna, misalnya dengan `curl -si http://localhost:3000/orders | grep -i cache-control`. Hasilnya harus `private` atau `no-store`. Data pribadi yang diberi `public` bisa disimpan CDN lalu disajikan ke pengguna lain.
+<Aside type="tip" title="If an AI agent does the work">
+If an agent adds cache headers, check the endpoints that hold user data, for example with `curl -si http://localhost:3000/orders | grep -i cache-control`. The result should be `private` or `no-store`. Personal data marked `public` can be stored by a CDN and then served to other users.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- `Cache-Control` mengatur siapa yang boleh menyimpan response dan berapa lama: `max-age`, `no-cache`, `no-store`, `private`, dan `public`.
-- `no-cache` tetap menyimpan tapi selalu bertanya dulu ke server. Larangan menyimpan yang sebenarnya `no-store`.
-- Dengan `ETag` plus `If-None-Match`, atau `Last-Modified` plus `If-Modified-Since`, server bisa menjawab `304 Not Modified` tanpa body selama data client masih sama.
-- ETag yang dihitung dari isi body ikut berubah saat datanya berubah, dan lebih teliti daripada tanggal.
+- `Cache-Control` sets who may store a response and for how long: `max-age`, `no-cache`, `no-store`, `private`, and `public`.
+- `no-cache` still stores but always asks the server first. The real ban on storing is `no-store`.
+- With `ETag` plus `If-None-Match`, or `Last-Modified` plus `If-Modified-Since`, a server can answer `304 Not Modified` with no body as long as the client's data is still the same.
+- An ETag computed from the body changes when the data changes, and is more precise than a date.

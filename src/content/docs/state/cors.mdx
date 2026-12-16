@@ -1,17 +1,17 @@
 ---
-title: CORS
-description: Kenapa browser memblokir request ke origin lain, cara server memberi izin lewat header Access-Control-*, dan apa yang terjadi saat preflight.
+title: "CORS"
+description: "Why a browser blocks requests to another origin, how a server grants permission through the Access-Control-* headers, and what happens in a preflight."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Halaman toko di `http://localhost:3000` memanggil API di `http://localhost:3001`. Request yang sama sukses lewat curl, tapi di browser gagal dengan error di console yang menyebut CORS policy.
+The shop page at `http://localhost:3000` calls the API at `http://localhost:3001`. The same request succeeds through curl, but in the browser it fails with an error in the console that mentions the CORS policy.
 
-## Origin dan same-origin policy
+## Origin and the same-origin policy
 
-Origin terdiri dari tiga bagian URL: scheme, host, dan port. Dua URL dianggap satu origin kalau ketiganya sama persis. Program berikut membandingkan beberapa alamat dengan origin halaman toko:
+An origin has three parts of a URL: the scheme, the host, and the port. Two URLs count as one origin if all three are exactly the same. The program below compares several addresses with the origin of the shop page:
 
 ```js
 const page = new URL('http://localhost:3000/cart');
@@ -34,13 +34,13 @@ https://localhost:3000   different
 http://127.0.0.1:3000    different
 ```
 
-`localhost` dan `127.0.0.1` menunjuk ke mesin yang sama, tapi tetap dihitung origin yang beda karena host-nya ditulis beda.
+`localhost` and `127.0.0.1` point to the same machine, but still count as different origins because the host is written differently.
 
-Browser menerapkan same-origin policy: JavaScript di halaman dari satu origin nggak boleh membaca response dari origin lain, kecuali server tujuan mengizinkannya lewat header CORS (Cross-Origin Resource Sharing). Aturan ini hidup di browser. Server nggak memblokir apa pun, dan curl sama sekali nggak peduli soal origin.
+Browsers apply the same-origin policy: JavaScript on a page from one origin may not read responses from another origin, unless the destination server allows it through CORS (Cross-Origin Resource Sharing) headers. This rule lives in the browser. The server blocks nothing, and curl doesn't care about origins at all.
 
 ## Access-Control-Allow-Origin
 
-Server API di bawah cuma mengizinkan origin `http://localhost:3000`. Header `Vary: Origin` memberi tahu cache bahwa response-nya bergantung pada header `Origin` di request.
+The API server below only allows the origin `http://localhost:3000`. The header `Vary: Origin` tells caches that the response depends on the `Origin` header in the request.
 
 ```js title="api-server.js"
 import { createServer } from 'node:http';
@@ -76,7 +76,7 @@ createServer((req, res) => {
 API running at http://localhost:3001
 ```
 
-Browser selalu menempelkan header `Origin` di request lintas origin yang dibuat lewat `fetch`. Dengan curl, kamu menirunya lewat `-H`:
+Browsers always attach an `Origin` header to cross-origin requests made through `fetch`. With curl, you imitate it through `-H`:
 
 ```bash
 curl -i -H 'Origin: http://localhost:3000' http://localhost:3001/products/7
@@ -96,7 +96,7 @@ Content-Length: 46
 {"id":7,"name":"Gayo Coffee 250 g","stock":12}
 ```
 
-Sekarang coba origin yang nggak terdaftar:
+Now try an origin that isn't on the list:
 
 ```bash
 curl -i -H 'Origin: http://fake-shop.test' http://localhost:3001/products/7
@@ -114,11 +114,11 @@ Content-Length: 46
 {"id":7,"name":"Gayo Coffee 250 g","stock":12}
 ```
 
-Header `Access-Control-Allow-Origin` hilang, tapi datanya tetap terkirim. Browser yang menerima response ini bakal menyembunyikannya dari JavaScript di halaman `fake-shop.test`, sementara curl, script Python, atau server lain tetap bisa membacanya. Same-origin policy melindungi pengguna browser dari situs lain yang ingin membaca data mereka dengan menumpang cookie mereka, dan CORS cuma mengatur pengecualiannya. Keduanya nggak menghalangi client selain browser, jadi API-mu tetap butuh [autentikasi](../authentication/).
+The `Access-Control-Allow-Origin` header is missing, but the data is still sent. A browser that receives this response will hide it from the JavaScript on the `fake-shop.test` page, while curl, a Python script, or another server can still read it. The same-origin policy protects browser users from other sites that want to read their data by riding on their cookies, and CORS only sets the exceptions. Neither blocks clients other than browsers, so your API still needs [authentication](../authentication/).
 
 ## Preflight
 
-Request sederhana, yaitu GET, HEAD, atau POST yang cuma memakai header dasar kayak `Accept` dan `Content-Type` berupa form atau `text/plain`, langsung dikirim browser. Request lain, misalnya PATCH, DELETE, body JSON, atau header `Authorization`, didahului request `OPTIONS` yang disebut preflight. Kode di halaman toko ini contohnya:
+A simple request, which is a GET, HEAD, or POST that only uses basic headers like `Accept` and a `Content-Type` of a form or `text/plain`, is sent by the browser right away. Other requests, for example PATCH, DELETE, a JSON body, or an `Authorization` header, are preceded by an `OPTIONS` request called a preflight. The code on this shop page is an example:
 
 ```js title="Browser"
 await fetch('http://localhost:3001/products/7', {
@@ -129,7 +129,7 @@ await fetch('http://localhost:3001/products/7', {
 });
 ```
 
-Sebelum PATCH itu berangkat, browser mengirim preflight yang bisa kamu tiru begini:
+Before that PATCH goes out, the browser sends a preflight that you can imitate like this:
 
 ```bash
 curl -i -X OPTIONS \
@@ -152,22 +152,22 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-Browser baru mengirim PATCH yang asli kalau method dan header yang diminta ada di `Access-Control-Allow-Methods` dan `Access-Control-Allow-Headers`. `Access-Control-Max-Age: 600` mengizinkan browser menyimpan hasil preflight ini selama 600 detik, jadi request serupa ke URL yang sama nggak perlu didahului `OPTIONS` lagi.
+The browser only sends the real PATCH if the requested method and headers are in `Access-Control-Allow-Methods` and `Access-Control-Allow-Headers`. `Access-Control-Max-Age: 600` lets the browser keep this preflight result for 600 seconds, so a similar request to the same URL doesn't need an `OPTIONS` before it again.
 
 <Aside type="caution">
-Opsi `credentials: 'include'` di atas menyuruh browser ikut mengirim cookie. Response-nya baru boleh dibaca kalau server menjawab `Access-Control-Allow-Credentials: true` dan `Access-Control-Allow-Origin` berisi origin yang persis, bukan `*`. Kombinasi `*` dengan credentials selalu ditolak browser.
+The option `credentials: 'include'` above tells the browser to send cookies too. The response may only be read if the server answers `Access-Control-Allow-Credentials: true` and `Access-Control-Allow-Origin` holds the exact origin, not `*`. The combination of `*` with credentials is always rejected by browsers.
 </Aside>
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-Agent yang diminta membereskan error CORS sering menambahkan `Access-Control-Allow-Origin: *` di semua route, atau menyalin isi header `Origin` apa adanya. Cek hasilnya:
+<Aside type="tip" title="If an AI agent does the work">
+An agent asked to fix a CORS error often adds `Access-Control-Allow-Origin: *` on every route, or copies the value of the `Origin` header back as it is. Check the result:
 
-- Jalankan `curl -si -H 'Origin: http://situs-asing.test' http://localhost:3001/products/7 | grep -i access-control`. Kalau API-nya memakai cookie, output-nya harus kosong. Origin asing yang dipantulkan balik bersama `Access-Control-Allow-Credentials: true` berarti situs mana pun bisa membaca data penggunamu.
-- Cari `grep -rn "Access-Control-Allow-Origin" .` dan pastikan nilainya diambil dari daftar origin yang memang butuh akses, misalnya frontend kamu sendiri.
+- Run `curl -si -H 'Origin: http://foreign-site.test' http://localhost:3001/products/7 | grep -i access-control`. If the API uses cookies, the output must be empty. A foreign origin that is reflected back with `Access-Control-Allow-Credentials: true` means any site can read your users' data.
+- Search `grep -rn "Access-Control-Allow-Origin" .` and make sure the value is taken from a list of origins that really need access, for example your own frontend.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Origin terdiri dari scheme, host, dan port. Beda salah satunya saja, origin-nya udah beda.
-- Same-origin policy dijalankan browser, jadi curl dan server lain nggak terpengaruh, dan CORS nggak bisa menggantikan autentikasi.
-- Server memberi izin lewat `Access-Control-Allow-Origin`, ditambah `-Methods`, `-Headers`, dan `Access-Control-Max-Age` untuk menjawab preflight `OPTIONS`.
-- Request dengan cookie butuh `Access-Control-Allow-Credentials: true` dan origin yang ditulis persis, nggak bisa `*`.
+- An origin is made of a scheme, host, and port. If any one of them differs, the origin is different.
+- The same-origin policy is enforced by the browser, so curl and other servers aren't affected, and CORS can't replace authentication.
+- A server grants permission through `Access-Control-Allow-Origin`, with `-Methods`, `-Headers`, and `Access-Control-Max-Age` added to answer an `OPTIONS` preflight.
+- A request with cookies needs `Access-Control-Allow-Credentials: true` and an exactly written origin, and can't use `*`.

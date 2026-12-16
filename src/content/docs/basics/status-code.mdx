@@ -1,17 +1,17 @@
 ---
-title: Status Code
-description: Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.
+title: "Status Codes"
+description: "The five classes of status code, the codes you meet most, redirects with curl -L, and how to choose the right code for an API."
 sidebar:
   order: 4
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Aplikasi toko menampilkan "Gagal memuat pesanan", dan kamu perlu tahu siapa yang salah: request dari aplikasinya, izin penggunanya, atau server-nya sendiri. Petunjuk pertamanya ada di tiga digit pada baris pertama response.
+A shop app shows "Failed to load orders", and you need to know who is at fault: the app's request, the user's permissions, or the server itself. The first clue is in the three digits on the first line of the response.
 
-## Lima kelas
+## Five classes
 
-Digit pertama menentukan kelasnya. `1xx` berisi informasi sementara dan jarang kamu lihat langsung. `2xx` berarti berhasil, `3xx` menyuruh client pergi ke tempat lain, `4xx` menandakan kesalahan di sisi request, dan `5xx` berarti server gagal menjalankan request yang sebenarnya sah. Node menyimpan nama resmi tiap kode di `STATUS_CODES`:
+The first digit sets the class. `1xx` holds temporary information and you rarely see it directly. `2xx` means success, `3xx` tells the client to go somewhere else, `4xx` marks a mistake on the request side, and `5xx` means the server failed to carry out a request that was actually valid. Node keeps the official name of each code in `STATUS_CODES`:
 
 ```js
 import { STATUS_CODES } from 'node:http';
@@ -41,11 +41,11 @@ for (const k of code) console.log(k, STATUS_CODES[k]);
 503 Service Unavailable
 ```
 
-Beberapa butuh penjelasan lebih dari namanya. `201` dipakai setelah data baru dibuat, dan `204` untuk sukses tanpa body. `304` artinya salinan di cache client masih berlaku, topik bab [Caching](../../api/caching/). `401` berarti client belum membuktikan siapa dirinya, sementara `403` berarti identitasnya sudah jelas tapi aksesnya ditolak. `409` menandakan bentrok dengan keadaan data, misalnya membatalkan pesanan yang sudah dikirim. `422` dipakai saat format request benar tapi isinya melanggar aturan; Node masih memakai nama lamanya, padahal spesifikasi HTTP terbaru menyebutnya Unprocessable Content. `429` muncul kalau client mengirim terlalu banyak request. `502` biasanya datang dari proxy yang menerima jawaban rusak dari server di belakangnya, dan `503` berarti layanannya sedang kewalahan atau dalam perawatan.
+A few need more explanation than their names. `201` is used after new data is created, and `204` for success with no body. `304` means the copy in the client's cache is still valid, the topic of the chapter [Caching](../../api/caching/). `401` means the client hasn't proved who it is, while `403` means its identity is clear but access is refused. `409` marks a conflict with the state of the data, for example cancelling an order that has already shipped. `422` is used when the request format is right but its contents break the rules; Node still uses the old name, even though the latest HTTP specification calls it Unprocessable Content. `429` appears when a client sends too many requests. `502` usually comes from a proxy that received a broken answer from the server behind it, and `503` means the service is overloaded or under maintenance.
 
-## Mengecek banyak path sekaligus
+## Checking many paths at once
 
-Server ini menjawab tiap path dengan kode yang berbeda, termasuk tiga path yang memindahkan client ke alamat lain:
+This server answers each path with a different code, including three paths that move the client to another address:
 
 ```js title="server.js"
 import http from 'node:http';
@@ -84,7 +84,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-Opsi `-w` mencetak informasi tentang transfer setelah selesai, dan `%{http_code}` berisi status code-nya. Body tiap jawaban dibuang ke `/dev/null` dengan `-o`, jadi layar cuma berisi hasil `-w`:
+The option `-w` prints information about the transfer when it finishes, and `%{http_code}` holds the status code. The body of each answer is thrown away into `/dev/null` with `-o`, so the screen only shows the result of `-w`:
 
 ```bash
 for path in / /products /admin /missing /broken; do
@@ -100,9 +100,9 @@ done
 500 /broken
 ```
 
-## Redirect dan curl -L
+## Redirects and curl -L
 
-Kode `3xx` datang bersama header `Location` berisi alamat tujuannya. curl nggak mengikutinya kecuali diminta:
+A `3xx` code comes with a `Location` header holding the destination address. curl doesn't follow it unless asked:
 
 ```bash
 curl -i http://localhost:3000/old-shop
@@ -117,7 +117,7 @@ Keep-Alive: timeout=5
 Transfer-Encoding: chunked
 ```
 
-Dengan `-L`, curl mengirim request baru ke alamat di `Location` dan menampilkan hasil akhirnya:
+With `-L`, curl sends a new request to the address in `Location` and shows the final result:
 
 ```bash
 curl -L http://localhost:3000/old-shop
@@ -127,7 +127,7 @@ curl -L http://localhost:3000/old-shop
 Gayo Coffee, Toraja Coffee, Kintamani Coffee
 ```
 
-Kenapa ada dua pasang kode untuk hal yang mirip? `301` dan `302` lahir duluan, dan browser terbiasa mengubah `POST` jadi `GET` saat mengikutinya. curl meniru kebiasaan itu. `307` dan `308` dibuat belakangan dengan janji bahwa method dan body nggak berubah. Bedanya kelihatan kalau pesanan dikirim ke dua alamat lama:
+Why are there two pairs of codes for something similar? `301` and `302` came first, and browsers got used to changing `POST` into `GET` when following them. curl copies that habit. `307` and `308` were made later with a promise that the method and body don't change. The difference shows when an order is sent to the two old addresses:
 
 ```bash
 curl -L -d 'product=7' http://localhost:3000/old-checkout
@@ -139,19 +139,19 @@ checkout received GET with body ""
 checkout received POST with body "product=7"
 ```
 
-Lewat `302`, body pesanannya hilang di tengah jalan. Kalau endpoint yang menerima `POST` dipindah, pakai `307` untuk pindah sementara atau `308` untuk pindah permanen.
+Through `302`, the body of the order is lost on the way. If an endpoint that accepts `POST` is moved, use `307` for a temporary move or `308` for a permanent one.
 
-## Memilih kode yang tepat
+## Choosing the right code
 
-Saat merancang API, tanyakan siapa yang perlu bertindak. Kalau request-nya yang salah, misalnya JSON rusak (`400`) atau jumlah pesanan nol (`422`), client harus memperbaikinya sebelum mencoba lagi. Kalau server-nya yang gagal, client boleh mencoba lagi nanti tanpa mengubah apa pun. Kode yang jujur membantu semua pihak: aplikasi bisa menampilkan pesan yang sesuai, dan sistem monitoring bisa menghitung error dari angka `5xx`.
+When designing an API, ask who needs to act. If the request is wrong, for example broken JSON (`400`) or an order quantity of zero (`422`), the client has to fix it before trying again. If the server failed, the client may try again later without changing anything. An honest code helps everyone: the app can show a fitting message, and monitoring can count errors from the `5xx` numbers.
 
-<Aside type="tip" title="Kalau dikerjakan AI agent">
-API buatan agent kadang menjawab kesalahan dengan `200` dan body seperti `{"error": "..."}`. Cari tempat body error itu dibuat, misalnya dengan `grep -rn "error:" .`, dan pastikan status di baris yang sama atau di dekatnya `4xx` atau `5xx`. Kalau agent memindahkan endpoint yang menerima `POST`, kirim `curl -L -d 'product=7'` ke alamat lamanya. Jawaban yang menyebut `GET` atau body kosong berarti redirect-nya masih `301` atau `302`.
+<Aside type="tip" title="If an AI agent does the work">
+An API written by an agent sometimes answers errors with `200` and a body like `{"error": "..."}`. Find where that error body is built, for example with `grep -rn "error:" .`, and make sure the status on the same line or nearby is `4xx` or `5xx`. If an agent moves an endpoint that accepts `POST`, send `curl -L -d 'product=7'` to its old address. An answer that mentions `GET` or an empty body means the redirect is still `301` or `302`.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Digit pertama status code menunjukkan kelasnya: `2xx` berhasil, `3xx` pindah, `4xx` salah di request, `5xx` gagal di server.
-- `401` berarti belum terautentikasi, `403` berarti nggak berhak, dan `422` berarti formatnya benar tapi isinya ditolak.
-- Redirect membawa header `Location`. curl baru mengikutinya dengan `-L`, dan cuma `307` atau `308` yang menjamin `POST` tetap `POST`.
-- `-w '%{http_code}\n'` menampilkan status code saja, cocok buat mengecek banyak path di skrip.
+- The first digit of a status code shows its class: `2xx` success, `3xx` moved, `4xx` wrong request, `5xx` server failure.
+- `401` means not authenticated, `403` means not allowed, and `422` means the format is right but the contents are rejected.
+- A redirect carries a `Location` header. curl only follows it with `-L`, and only `307` or `308` guarantee that `POST` stays `POST`.
+- `-w '%{http_code}\n'` shows only the status code, good for checking many paths in a script.

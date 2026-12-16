@@ -1,17 +1,17 @@
 ---
-title: Negosiasi Konten dan Kompresi
-description: Client meminta format, bahasa, dan kompresi lewat Accept, Accept-Language, dan Accept-Encoding, server memilih, dan Vary memberi tahu cache.
+title: "Content Negotiation and Compression"
+description: "A client asks for a format, language, and compression through Accept, Accept-Language, and Accept-Encoding, the server chooses, and Vary tells caches."
 sidebar:
   order: 3
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Data produk yang sama dibutuhkan dalam bentuk berbeda: aplikasi HP mau JSON, skrip kasir lebih senang teks biasa, dan pembeli dari luar negeri lebih paham bahasa Inggris. Client menyampaikan keinginannya lewat header `Accept`, lalu server memilih versi yang paling cocok. Proses tawar-menawar ini disebut negosiasi konten.
+The same product data is needed in different forms: the phone app wants JSON, the cashier script prefers plain text, and a buyer from abroad understands English better. The client states its wish through the `Accept` header, then the server picks the version that fits best. This bargaining is called content negotiation.
 
-## Accept dan pilihan format
+## Accept and choosing a format
 
-Header `Accept` berisi daftar media type, boleh dengan bobot `q` antara 0 dan 1. Tanpa `q`, bobotnya 1. Fungsi `chooseFormat` di server ini mengurutkan daftar itu dan mengambil format pertama yang tersedia. `/greeting` dan `/products` dipakai di bagian berikutnya.
+The `Accept` header holds a list of media types, optionally with a `q` weight between 0 and 1. Without `q`, the weight is 1. The function `chooseFormat` on this server sorts that list and takes the first format that is available. `/greeting` and `/products` are used in the next parts.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -47,9 +47,9 @@ const server = http.createServer((req, res) => {
     return res.end(content + '\n');
   }
   if (req.url === '/greeting') {
-    const language = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('en') ? 'en' : 'id';
+    const language = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('en') ? 'en' : 'es';
     res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Language': language, Vary: 'Accept-Language' });
-    return res.end(language === 'en' ? 'Welcome to the coffee shop\n' : 'Selamat datang di toko kopi\n');
+    return res.end(language === 'en' ? 'Welcome to the coffee shop\n' : 'Bienvenido a la tienda de café\n');
   }
   if (req.url === '/products') {
     let content = JSON.stringify(list) + '\n';
@@ -72,7 +72,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-curl mengirim `Accept: */*` kalau nggak diminta lain, jadi server memilih JSON. Dua request berikutnya meminta teks, tapi yang terakhir memberi teks bobot 0.5, lebih rendah dari JSON:
+curl sends `Accept: */*` unless told otherwise, so the server picks JSON. The next two requests ask for text, but the last one gives text a weight of 0.5, lower than JSON:
 
 ```bash
 curl http://localhost:3000/products/7
@@ -86,7 +86,7 @@ Gayo Coffee 250 g, Rp85000
 {"id":7,"name":"Gayo Coffee 250 g","price":85000}
 ```
 
-Kalau nggak ada satu pun format yang bisa dipenuhi, server boleh menjawab `406 Not Acceptable`:
+If none of the formats can be met, the server may answer `406 Not Acceptable`:
 
 ```bash
 curl -i -H 'Accept: application/xml' http://localhost:3000/products/7
@@ -103,15 +103,15 @@ Transfer-Encoding: chunked
 Available: application/json, text/plain
 ```
 
-Spesifikasi HTTP juga mengizinkan server mengabaikan `Accept` dan mengirim format bawaannya, dan banyak server memilih cara itu. Client tetap harus memeriksa `Content-Type` di response.
+The HTTP specification also lets a server ignore `Accept` and send its default format, and many servers choose that. The client still has to check `Content-Type` in the response.
 
 ## Accept-Language
 
-Browser mengirim bahasa pilihan penggunanya, misalnya `en-US,en;q=0.9,id;q=0.8`. Server ini cuma melihat bahasa pertama, lalu menyebut bahasa jawabannya di `Content-Language`:
+Browsers send the user's preferred languages, for example `en-US,en;q=0.9,es;q=0.8`. This server only looks at the first language, then names the language of its answer in `Content-Language`:
 
 ```bash
-curl -i -H 'Accept-Language: en-US,en;q=0.9,id;q=0.8' http://localhost:3000/greeting
-curl -H 'Accept-Language: id-ID,id;q=0.9' http://localhost:3000/greeting
+curl -i -H 'Accept-Language: en-US,en;q=0.9,es;q=0.8' http://localhost:3000/greeting
+curl -H 'Accept-Language: es-ES,es;q=0.9' http://localhost:3000/greeting
 ```
 
 ```text
@@ -125,12 +125,12 @@ Keep-Alive: timeout=5
 Transfer-Encoding: chunked
 
 Welcome to the coffee shop
-Selamat datang di toko kopi
+Bienvenido a la tienda de café
 ```
 
-## Kompresi dengan gzip
+## Compressing with gzip
 
-Daftar 30 produk berupa JSON yang penuh pengulangan, bahan yang empuk untuk dikompres. Client menyebut format kompresi yang ia pahami lewat `Accept-Encoding`. Kalau isinya memuat `gzip`, server mengompres body dengan `zlib.gzipSync` dan memasang `Content-Encoding: gzip`. Opsi `-D -` menampilkan header response, dan `-o /dev/null` membuang body-nya yang berupa data biner:
+A list of 30 products as JSON is full of repetition, good material for compression. The client names the compression formats it understands through `Accept-Encoding`. If it includes `gzip`, the server compresses the body with `zlib.gzipSync` and sets `Content-Encoding: gzip`. The option `-D -` shows the response headers, and `-o /dev/null` throws away the body, which is binary data:
 
 ```bash
 curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:3000/products
@@ -147,7 +147,7 @@ Keep-Alive: timeout=5
 Transfer-Encoding: chunked
 ```
 
-Opsi `--compressed` membuat curl mengirim `Accept-Encoding` berisi semua format yang ia dukung, lalu membuka sendiri body yang terkompresi. `%{size_download}` menghitung byte yang benar-benar lewat di jaringan:
+The option `--compressed` makes curl send an `Accept-Encoding` with all the formats it supports, then unpack the compressed body itself. `%{size_download}` counts the bytes that really went over the network:
 
 ```bash
 curl -s -o /dev/null -w '%{size_download}\n' http://localhost:3000/products
@@ -161,19 +161,19 @@ curl -s --compressed http://localhost:3000/products | cut -c 1-60
 [{"id":1,"name":"Arabica Coffee 1","price":50000},{"id":2,"n
 ```
 
-Dari 1454 byte, yang lewat tinggal 274. Angkanya bisa sedikit beda di komputermu, tapi selisihnya tetap besar. Baris terakhir menunjukkan curl sudah membuka kompresinya, jadi yang tampil JSON biasa.
+Out of 1454 bytes, only 274 went over the wire. The numbers may differ a little on your computer, but the gap is still big. The last line shows curl already unpacked the compression, so ordinary JSON is shown.
 
 <Aside type="caution">
-Mengirim `-H 'Accept-Encoding: gzip'` tanpa `--compressed` membuat curl menerima body gzip tanpa membukanya. Di terminal, curl menolak mencetak data biner itu dan menyarankan `--output`. Body yang kecil juga nggak perlu dikompres, karena header gzip bisa membuat hasilnya malah lebih besar.
+Sending `-H 'Accept-Encoding: gzip'` without `--compressed` makes curl accept the gzip body without unpacking it. In the terminal, curl refuses to print that binary data and suggests `--output`. A small body also doesn't need compressing, because the gzip header can make the result bigger.
 </Aside>
 
 ## Vary
 
-Response yang hasilnya bergantung pada header request harus menyebut header itu di `Vary`. Server tadi memasang `Vary: Accept` di `/products/7`, `Vary: Accept-Language` di `/greeting`, dan `Vary: Accept-Encoding` di `/products`. Cache, baik di browser maupun di CDN, memakai `Vary` sebagai bagian dari kunci penyimpanannya. Tanpa header ini, cache bisa menyimpan versi gzip lalu memberikannya ke client yang nggak bisa membukanya, atau menyajikan sapaan bahasa Inggris ke pembeli yang meminta bahasa Indonesia.
+A response whose result depends on a request header has to name that header in `Vary`. The server above sets `Vary: Accept` on `/products/7`, `Vary: Accept-Language` on `/greeting`, and `Vary: Accept-Encoding` on `/products`. A cache, whether in a browser or a CDN, uses `Vary` as part of its storage key. Without this header, a cache could store the gzip version and then hand it to a client that can't unpack it, or serve an English greeting to a buyer who asked for Spanish.
 
-## Ringkasan
+## Summary
 
-- `Accept`, `Accept-Language`, dan `Accept-Encoding` menyampaikan format, bahasa, dan kompresi yang diinginkan client, lengkap dengan bobot `q`.
-- Server memilih versi terbaik dan menyebutnya lewat `Content-Type`, `Content-Language`, atau `Content-Encoding`, atau menjawab `406` kalau nggak ada yang cocok.
-- `zlib.gzipSync` mengecilkan body berulang secara drastis, dan `curl --compressed` membukanya kembali.
-- `Vary` memberi tahu cache header request mana yang ikut menentukan isi response.
+- `Accept`, `Accept-Language`, and `Accept-Encoding` convey the format, language, and compression the client wants, with `q` weights.
+- The server picks the best version and names it through `Content-Type`, `Content-Language`, or `Content-Encoding`, or answers `406` if nothing fits.
+- `zlib.gzipSync` shrinks a repetitive body a lot, and `curl --compressed` unpacks it again.
+- `Vary` tells caches which request headers help decide the contents of the response.

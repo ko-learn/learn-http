@@ -1,24 +1,24 @@
 ---
-title: Anatomi Request dan Response
-description: Bagian-bagian request dan response HTTP dalam bentuk teks mentahnya, dari request line dan header sampai baris kosong, body, dan CRLF.
+title: "Anatomy of a Request and Response"
+description: "The parts of an HTTP request and response in their raw text form, from the request line and headers to the blank line, the body, and CRLF."
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-Sejauh ini curl cuma menampilkan body, misalnya `Halo dari toko coffee!`. Padahal teks yang bolak-balik di koneksi jauh lebih panjang, dan di bab ini kamu bakal membacanya baris demi baris, termasuk menulis satu request dengan tangan.
+So far curl has only shown the body, for example `Hello from the coffee shop!`. But the text that goes back and forth on the connection is much longer, and in this chapter you will read it line by line, including writing one request by hand.
 
 
-Gambar berikut memperlihatkan dua kali bolak-balik request dan response.
+The picture below shows two round trips of request and response.
 
-![Request dan response HTTP](../../../assets/diagrams/request-response.png)
+![HTTP request and response](../../../assets/diagrams/request-response.png)
 
-Gambar: [Larry Peterson dan Bruce Davie](https://github.com/SystemsApproach/book), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Image: [Larry Peterson and Bruce Davie](https://github.com/SystemsApproach/book), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-## Request dilihat dari server
+## A request seen from the server
 
-Server berikut nggak punya halaman apa pun. Ia cuma melaporkan request yang ia terima dalam bentuk JSON. Baris `await text(req)` membaca body request sampai habis; caranya dibahas di bab [Body dan Content-Type](../../headers-body/body-content-type/).
+The server below has no pages at all. It only reports the request it received as JSON. The line `await text(req)` reads the request body to the end; how that works is covered in the chapter [Body and Content-Type](../../headers-body/body-content-type/).
 
 ```js title="server.js"
 import http from 'node:http';
@@ -44,7 +44,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-Kirim pesanan kecil dengan opsi `-d`, yang membuat curl memakai method `POST` dan menaruh datanya di body:
+Send a small order with the option `-d`, which makes curl use the `POST` method and put the data in the body:
 
 ```bash
 curl -d 'product=7&quantity=2' http://localhost:3000/orders
@@ -66,13 +66,13 @@ curl -d 'product=7&quantity=2' http://localhost:3000/orders
 }
 ```
 
-Baris pertama request yang dikirim curl berbunyi `POST /orders HTTP/1.1`. Itu request line, isinya tiga bagian yang dipisah spasi: method, target, dan versi HTTP. Node memecahnya jadi `req.method`, `req.url`, dan `req.httpVersion`.
+The first line of the request curl sent reads `POST /orders HTTP/1.1`. That is the request line, with three parts separated by spaces: the method, the target, and the HTTP version. Node splits it into `req.method`, `req.url`, and `req.httpVersion`.
 
-Setelah request line ada header, satu per baris dengan format `Nama: value`. Node menyimpan namanya dalam huruf kecil, dan tiga yang pertama selalu dikirim curl. `Host` wajib ada di HTTP/1.1 karena satu alamat IP bisa melayani banyak domain. Dua header terakhir muncul karena ada body: `Content-Length` memberi tahu server bahwa body-nya 17 byte, dan `Content-Type` menyebut formatnya. Body-nya sendiri datang paling akhir, dipisahkan dari header oleh satu baris kosong.
+After the request line come the headers, one per line in the form `Name: value`. Node stores the names in lowercase, and the first three are always sent by curl. `Host` is required in HTTP/1.1 because one IP address can serve many domains. The last two headers appear because there is a body: `Content-Length` tells the server the body is 17 bytes, and `Content-Type` names its format. The body itself comes last, separated from the headers by one blank line.
 
-## Response lewat curl -i
+## The response through curl -i
 
-Opsi `-i` membuat curl ikut menampilkan status line dan header response di atas body-nya:
+The option `-i` makes curl also show the response's status line and headers above its body:
 
 ```bash
 curl -i http://localhost:3000/products
@@ -99,13 +99,13 @@ Transfer-Encoding: chunked
 }
 ```
 
-Baris pertamanya, `HTTP/1.1 200 OK`, disebut status line: versi HTTP, status code, dan reason phrase. Program cuma peduli pada angkanya, sementara `OK` sekadar keterangan buat manusia.
+The first line, `HTTP/1.1 200 OK`, is called the status line: the HTTP version, the status code, and the reason phrase. A program only cares about the number, while `OK` is just a note for humans.
 
-Header `Content-Type` ditulis sendiri oleh server lewat `writeHead`, sisanya ditambahkan Node. `Date` mencatat waktu response dibuat, selalu dalam GMT. `Connection: keep-alive` dan `Keep-Alive: timeout=5` artinya koneksi TCP dibiarkan terbuka buat request berikutnya, dan baru ditutup setelah 5 detik nganggur. `Transfer-Encoding: chunked` muncul karena `writeHead` langsung menyusun header saat dipanggil, sebelum Node melihat body yang diberikan ke `res.end`. Server ini nggak menulis `Content-Length` sendiri, jadi body dikirim per potongan, dan bentuk potongan itu kelihatan di bagian berikutnya. Server yang cuma memakai `res.setHeader` lalu `res.end(body)` mendapat `Content-Length`, karena Node sempat menghitung panjang body sebelum header disusun.
+The `Content-Type` header is written by the server itself through `writeHead`, and the rest are added by Node. `Date` records when the response was made, always in GMT. `Connection: keep-alive` and `Keep-Alive: timeout=5` mean the TCP connection is left open for the next request, and is only closed after 5 idle seconds. `Transfer-Encoding: chunked` shows up because `writeHead` builds the headers right when it is called, before Node sees the body given to `res.end`. This server doesn't write `Content-Length` itself, so the body is sent in pieces, and the shape of those pieces is visible in the next section. A server that only uses `res.setHeader` and then `res.end(body)` gets `Content-Length`, because Node had a chance to count the body length before the headers were built.
 
-## Menulis request dengan tangan
+## Writing a request by hand
 
-Modul `node:net` membuka koneksi TCP polos tanpa bantuan HTTP apa pun, jadi request-nya harus kamu susun sendiri sebagai string. Setiap baris diakhiri `\r\n` (CR lalu LF, sering disebut CRLF), dan header ditutup dengan satu `\r\n` tambahan yang membentuk baris kosong.
+The module `node:net` opens a plain TCP connection with no HTTP help at all, so you have to build the request yourself as a string. Every line ends with `\r\n` (CR then LF, often called CRLF), and the headers are closed with one extra `\r\n` that forms the blank line.
 
 ```js
 import net from 'node:net';
@@ -130,17 +130,17 @@ HTTP/1.1 400 Bad Request
 Connection: close
 ```
 
-Server membaca request ini persis kayak request dari curl. Karena `Content-Length: 11`, ia mengambil 11 byte setelah baris kosong, yaitu `milk coffee 2`. Header `Connection: close` meminta server menutup koneksi setelah menjawab, dan penutupan itu yang memicu event `end` di program.
+The server reads this request exactly like a request from curl. Because of `Content-Length: 11`, it takes 11 bytes after the blank line, which is `milk coffee 2`. The header `Connection: close` asks the server to close the connection after answering, and that closing triggers the `end` event in the program.
 
-Response mentahnya juga memperlihatkan format chunked. Angka `e7` di bawah baris kosong menyatakan panjang potongan pertama dalam heksadesimal (231 byte), lalu isi potongannya menyusul. Potongan dengan panjang `0` menandai body sudah selesai.
+The raw response also shows the chunked format. The number `e7` below the blank line gives the length of the first chunk in hexadecimal (231 bytes), then the contents of the chunk follow. A chunk with length `0` marks the end of the body.
 
 <Aside type="caution">
-Server Node menolak request yang barisnya cuma diakhiri `\n`. Coba ganti semua `\r\n` di program tadi jadi `\n`, dan jawabannya berubah jadi `400 Bad Request`. Ada server yang lebih longgar, tapi jangan mengandalkannya.
+A Node server rejects a request whose lines end with only `\n`. Try changing every `\r\n` in the program above to `\n`, and the answer becomes `400 Bad Request`. Some servers are looser, but don't rely on that.
 </Aside>
 
-## Ringkasan
+## Summary
 
-- Request terdiri dari request line (method, target, versi), header, baris kosong, lalu body yang boleh kosong.
-- Response punya susunan yang sama, diawali status line berisi versi, status code, dan reason phrase.
-- Setiap baris diakhiri CRLF, dan panjang body diketahui dari `Content-Length` atau dari potongan-potongan chunked.
-- Node menambahkan `Date`, `Connection`, dan `Keep-Alive` sendiri, plus `Transfer-Encoding: chunked` kalau header sudah disusun sebelum panjang body diketahui.
+- A request is made of a request line (method, target, version), headers, a blank line, then a body that may be empty.
+- A response has the same layout, starting with a status line that holds the version, status code, and reason phrase.
+- Every line ends with CRLF, and the length of the body is known from `Content-Length` or from the chunked pieces.
+- Node adds `Date`, `Connection`, and `Keep-Alive` by itself, plus `Transfer-Encoding: chunked` if the headers are built before the body length is known.
