@@ -1,0 +1,112 @@
+---
+title: Pagination
+description: Membagi daftar besar menjadi halaman dengan offset dan cursor, memahami kenapa offset melambat dan bisa melewatkan data, dan cara membaca tautan halaman berikutnya dari respons.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Endpoint `GET /orders` yang mengembalikan satu juta baris sekaligus akan memperlambat server, menghabiskan memori klien, dan membuat pengguna menunggu. Pagination membagi hasil menjadi halaman supaya setiap permintaan kecil dan cepat.
+
+## Offset dan limit
+
+Cara paling sederhana: klien meminta `limit` baris mulai dari `offset`. Halaman pertama `?limit=10&offset=0`, halaman kedua `?limit=10&offset=10`, dan seterusnya.
+
+```js
+const orders = Array.from({ length: 25 }, (_, i) => ({ id: i + 1 }));
+
+function page(limit, offset) {
+  return orders.slice(offset, offset + limit).map((o) => o.id);
+}
+
+console.log(page(10, 0));
+console.log(page(10, 10));
+console.log(page(10, 20));
+```
+
+```text
+[
+  1, 2, 3, 4,  5,
+  6, 7, 8, 9, 10
+]
+[
+  11, 12, 13, 14, 15,
+  16, 17, 18, 19, 20
+]
+[ 21, 22, 23, 24, 25 ]
+```
+
+Tiga halaman dengan 10, 10, dan 5 baris. Offset mudah dipahami dan memungkinkan lompat ke halaman mana pun, tapi punya dua kelemahan.
+
+## Kelemahan offset
+
+Pertama, lambat pada halaman dalam. Database harus melewati sebanyak `offset` baris sebelum mengambil hasil, jadi `offset=1000000` jauh lebih mahal daripada `offset=0`. Kedua, hasilnya bisa bergeser saat data berubah. Kalau ada baris baru masuk di awal saat klien membaca halaman kedua, satu baris dari halaman pertama terdorong ke halaman kedua dan terbaca dua kali, atau sebaliknya terlewat.
+
+## Cursor
+
+Pagination berbasis cursor memakai penanda posisi terakhir, biasanya id atau waktu. Klien meminta "10 baris setelah id 10". Database langsung melompat lewat indeks tanpa menghitung baris yang dilewati.
+
+```js
+const orders = Array.from({ length: 25 }, (_, i) => ({ id: i + 1 }));
+
+function pageAfter(cursor, limit) {
+  const items = orders.filter((o) => o.id > cursor).slice(0, limit);
+  const next = items.length === limit ? items[items.length - 1].id : null;
+  return { ids: items.map((o) => o.id), next };
+}
+
+let result = pageAfter(0, 10);
+console.log(result);
+result = pageAfter(result.next, 10);
+console.log(result);
+result = pageAfter(result.next, 10);
+console.log(result);
+```
+
+```text
+{
+  ids: [
+    1, 2, 3, 4,  5,
+    6, 7, 8, 9, 10
+  ],
+  next: 10
+}
+{
+  ids: [
+    11, 12, 13, 14, 15,
+    16, 17, 18, 19, 20
+  ],
+  next: 20
+}
+{ ids: [ 21, 22, 23, 24, 25 ], next: null }
+```
+
+Setiap respons membawa `next`, yaitu cursor untuk halaman berikutnya, dan `null` saat data habis. Karena posisi ditentukan oleh nilai, bukan urutan hitung, data baru di awal nggak menggeser hasil.
+
+## Memberi tahu klien
+
+Respons yang baik memuat petunjuk halaman berikutnya, dan klien nggak perlu menyusun URL sendiri. Bentuk umum ialah kolom `next` di badan JSON, atau header `Link`.
+
+```text title="Respons"
+HTTP/1.1 200 OK
+Link: <https://api.contoh.id/orders?limit=10&after=10>; rel="next"
+Content-Type: application/json
+```
+
+Klien cukup mengikuti tautan `next` sampai nggak ada lagi. Cara ini membuat server bebas mengubah mekanisme pagination tanpa merusak klien.
+
+## Memilih
+
+Offset cocok untuk data kecil dan antarmuka dengan nomor halaman. Cursor cocok untuk data besar, daftar yang terus berubah, dan gulir tanpa akhir. Apa pun pilihannya, tetapkan batas maksimum `limit` agar klien nggak bisa meminta seluruh tabel sekaligus.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Cek endpoint daftar buatan agent: ada batas maksimum `limit`, urutan yang stabil (misalnya berdasarkan id), dan tautan halaman berikutnya di respons. Tanpa urutan stabil, pagination menghasilkan data duplikat atau hilang.
+</Aside>
+
+## Ringkasan
+
+- Pagination membagi daftar besar jadi halaman supaya permintaan kecil dan cepat.
+- Offset sederhana tapi melambat di halaman dalam dan bisa menggeser hasil saat data berubah.
+- Cursor memakai penanda posisi terakhir, cepat dan stabil untuk data besar.
+- Beri klien tautan halaman berikutnya, dan batasi nilai `limit`.

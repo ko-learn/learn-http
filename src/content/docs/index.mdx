@@ -19,7 +19,7 @@ hero:
 import { Icon } from '@astrojs/starlight/components';
 
 <div class="home-stats">
-	<div><strong>18</strong><span>bab pendek</span></div>
+	<div><strong>20</strong><span>bab pendek</span></div>
 	<div><strong>6</strong><span>bagian materi</span></div>
 	<div><strong>105</strong><span>blok kode untuk dicoba</span></div>
 </div>
@@ -50,15 +50,15 @@ import { Icon } from '@astrojs/starlight/components';
 
 </section>
 
-<section class="chap" data-section="basics" data-total="4">
+<section class="chap" data-section="basics" data-total="5">
 <img class="chap__art" src="sections/basics.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### Dasar
 
 <p class="chap__desc">Bentuk mentah request dan response, bagian-bagian URL, method, dan arti status code.</p>
-<p class="chap__meta">4 bab · sekitar 15 menit<em data-progress></em></p>
+<p class="chap__meta">5 bab · sekitar 18 menit<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
+<button type="button" class="chap__open" data-chap-open>Lihat 5 bab</button>
 
 <dialog class="chap__dialog" aria-label="Daftar bab Dasar">
 <form method="dialog" class="chap__dialog-head"><strong>Dasar</strong><button type="submit" aria-label="Tutup">&times;</button></form>
@@ -68,6 +68,7 @@ import { Icon } from '@astrojs/starlight/components';
 <li><a href="basics/url/" title="Bagian-bagian URL, port bawaan, query string dan searchParams, percent-encoding, fragment yang nggak pernah dikirim, dan URL relatif.">URL</a><small>3 mnt</small></li>
 <li><a href="basics/method/" title="GET, POST, PUT, PATCH, DELETE, HEAD, dan OPTIONS, arti aman dan idempoten, 405 dengan header Allow, dan alasan GET nggak boleh mengubah data.">Method</a><small>3 mnt</small></li>
 <li><a href="basics/status-code/" title="Lima kelas status code, kode yang paling sering kamu temui, redirect dengan curl -L, dan cara memilih kode yang tepat untuk API.">Status Code</a><small>3 mnt</small></li>
+<li><a href="basics/curl-inspect/" title="Memakai curl untuk melihat status, header, dan badan respons, mengirim data dengan metode berbeda, dan mengikuti redirect, sehingga kamu bisa memeriksa API tanpa aplikasi tambahan.">Memeriksa Permintaan dengan curl</a><small>3 mnt</small></li>
 </ol>
 
 </dialog>
@@ -121,15 +122,15 @@ import { Icon } from '@astrojs/starlight/components';
 
 </section>
 
-<section class="chap" data-section="api" data-total="3">
+<section class="chap" data-section="api" data-total="4">
 <img class="chap__art" src="sections/api.svg" alt="" width="240" height="96" loading="lazy" />
 
 ### API
 
 <p class="chap__desc">Merancang REST API, caching dengan ETag, serta menangani rate limit dan retry.</p>
-<p class="chap__meta">3 bab · sekitar 10 menit<em data-progress></em></p>
+<p class="chap__meta">4 bab · sekitar 13 menit<em data-progress></em></p>
 
-<button type="button" class="chap__open" data-chap-open>Lihat 3 bab</button>
+<button type="button" class="chap__open" data-chap-open>Lihat 4 bab</button>
 
 <dialog class="chap__dialog" aria-label="Daftar bab API">
 <form method="dialog" class="chap__dialog-head"><strong>API</strong><button type="submit" aria-label="Tutup">&times;</button></form>
@@ -138,6 +139,7 @@ import { Icon } from '@astrojs/starlight/components';
 <li><a href="api/rest-api/" title="Merancang API produk dengan pola REST, dari URL dan method sampai status code, bentuk error yang konsisten, dan pagination.">REST API</a><small>3 mnt</small></li>
 <li><a href="api/caching/" title="Mengatur cache lewat Cache-Control, lalu menghemat transfer dengan ETag, Last-Modified, dan response 304 Not Modified.">Caching</a><small>3 mnt</small></li>
 <li><a href="api/rate-limit-retry/" title="Membatasi request dengan 429 dan Retry-After, lalu menulis client yang mengulang request dengan exponential backoff dan timeout.">Rate Limit dan Retry</a><small>3 mnt</small></li>
+<li><a href="api/pagination/" title="Membagi daftar besar menjadi halaman dengan offset dan cursor, memahami kenapa offset melambat dan bisa melewatkan data, dan cara membaca tautan halaman berikutnya dari respons.">Pagination</a><small>3 mnt</small></li>
 </ol>
 
 </dialog>
@@ -196,10 +198,10 @@ Tiap bab berisi contoh yang bisa dijalankan, lengkap dengan output.
 
 <ol class="path">
 <li><strong>Mulai</strong><span><a href="getting-started/setup/">Persiapan</a><a href="basics/request-response/">Request dan Response</a></span></li>
-<li><strong>Dasar</strong><span><a href="basics/url/">URL</a><a href="basics/method/">Method</a><a href="basics/status-code/">Status Code</a></span></li>
+<li><strong>Dasar</strong><span><a href="basics/url/">URL</a><a href="basics/method/">Method</a><a href="basics/status-code/">Status Code</a><a href="basics/curl-inspect/">Memeriksa Permintaan dengan curl</a></span></li>
 <li><strong>Header dan Body</strong><span><a href="headers-body/header/">Header</a><a href="headers-body/body-content-type/">Body dan Content-Type</a></span></li>
 <li><strong>State dan Keamanan</strong><span><a href="state/cookie-session/">Cookie dan Session</a><a href="state/cors/">CORS</a><a href="state/https-tls/">HTTPS dan TLS</a></span></li>
-<li><strong>API</strong><span><a href="api/rest-api/">REST API</a><a href="api/caching/">Caching</a></span></li>
+<li><strong>API</strong><span><a href="api/rest-api/">REST API</a><a href="api/caching/">Caching</a><a href="api/pagination/">Pagination</a></span></li>
 </ol>
 
 ## Cara belajar di sini

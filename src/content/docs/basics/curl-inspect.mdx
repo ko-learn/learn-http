@@ -1,0 +1,117 @@
+---
+title: Memeriksa Permintaan dengan curl
+description: Memakai curl untuk melihat status, header, dan badan respons, mengirim data dengan metode berbeda, dan mengikuti redirect, sehingga kamu bisa memeriksa API tanpa aplikasi tambahan.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Saat sebuah API bermasalah, hal pertama yang ingin kamu lihat ialah apa yang sebenarnya dikirim dan diterima, tanpa bantuan kode aplikasi. `curl` ialah alat baris perintah yang melakukannya, dan hampir ada di semua mesin.
+
+<details>
+<summary>Siapkan server latihan</summary>
+
+```js title="server.js"
+import { createServer } from 'node:http';
+
+createServer((req, res) => {
+  if (req.url === '/old') {
+    res.writeHead(301, { Location: '/new' });
+    return res.end();
+  }
+  if (req.method === 'POST') {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    return req.on('end', () => {
+      res.writeHead(201, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ received: body }));
+    });
+  }
+  res.writeHead(200, { 'Content-Type': 'text/plain', 'X-Demo': 'ok' });
+  res.end('halo dari server latihan');
+}).listen(3000, () => console.log('listening on 3000'));
+```
+
+```text
+listening on 3000
+```
+
+</details>
+
+## Melihat header dan status
+
+Opsi `-i` mencetak header respons sebelum badan. Opsi `-s` menyembunyikan progres supaya keluarannya bersih.
+
+```bash
+curl -si http://localhost:3000/ | head -n 3
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: text/plain
+X-Demo: ok
+```
+
+Baris pertama berisi versi HTTP dan status. Header seperti `Content-Type` memberi tahu bagaimana badan harus dibaca. Itu informasi yang sering menjelaskan kenapa klien salah mengurai respons.
+
+## Hanya header atau hanya status
+
+Untuk melihat header saja, pakai `-I` yang mengirim metode HEAD. Untuk mengambil kode status saja, gunakan `-w` dengan penanda format.
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/
+```
+
+```text
+200
+```
+
+Pola ini berguna di skrip: cetak hanya kode status untuk memeriksa apakah layanan hidup.
+
+## Mengirim data
+
+Opsi `-X` menentukan metode, `-H` menambah header, dan `-d` mengirim badan.
+
+```bash
+curl -s -X POST -H 'Content-Type: application/json' -d '{"item":"kopi"}' -w '\n%{http_code}\n' http://localhost:3000/orders
+```
+
+```text
+{"received":"{\"item\":\"kopi\"}"}
+201
+```
+
+Respons 201 menunjukkan data diterima, dan server menggemakan badan yang ia baca. Menggemakan seperti ini cara cepat memastikan apa yang benar-benar sampai ke server.
+
+## Mengikuti redirect
+
+Secara bawaan curl nggak mengikuti redirect, sehingga kamu bisa melihat tanggapan 301 apa adanya. Tambahkan `-L` untuk mengikutinya.
+
+```bash
+curl -si http://localhost:3000/old | head -n 2
+curl -sL http://localhost:3000/old
+```
+
+```text
+HTTP/1.1 301 Moved Permanently
+Location: /new
+halo dari server latihan
+```
+
+Perintah pertama menunjukkan 301 dengan header `Location`. Perintah kedua mengikuti sampai tujuan akhir dan mencetak badannya.
+
+<Aside type="tip" title="Kalau dikerjakan AI agent">
+Saat agent bilang endpoint "berfungsi", minta ia menjalankan `curl -si` dan menunjukkan baris status serta header. Dengan itu kamu melihat kode status yang sebenarnya, bukan ringkasan.
+</Aside>
+
+## Kapan curl nggak cukup
+
+curl bagus untuk satu permintaan. Untuk alur panjang yang melibatkan login, cookie, dan banyak langkah, simpan perintahnya sebagai skrip kecil atau pakai alat yang bisa menyimpan koleksi permintaan. Tetap saja, curl ialah cara paling jujur untuk melihat respons mentah, jadi simpan sebagai alat pertama saat ada yang aneh. Satu kebiasaan berguna: salin permintaan yang gagal dari alat pengembang peramban sebagai perintah curl, lalu ulangi di terminal untuk melihat apakah masalahnya ada di klien atau di server.
+
+## Ringkasan
+
+- `curl -si` menampilkan status dan header, dan `-w '%{http_code}'` mencetak kode status saja.
+- `-X`, `-H`, dan `-d` mengatur metode, header, dan badan permintaan.
+- curl nggak mengikuti redirect kecuali kamu menambahkan `-L`.
+- Memeriksa langsung dengan curl memisahkan masalah API dari masalah kode klien.
