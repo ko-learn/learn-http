@@ -13,7 +13,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Learn HTTP',
-			description: 'Belajar HTTP dari dekat: request, response, header, cookie, CORS, caching, dan streaming.',
+			description: 'Learn HTTP up close: requests, responses, headers, cookies, CORS, caching, and streaming.',
 			defaultLocale: 'root',
 			locales: { root: { label: 'English', lang: 'en' } },
 			lastUpdated: false,

@@ -90,7 +90,7 @@ Each response carries `next`, which is the cursor for the next page, and `null` 
 
 A good response includes a hint for the next page, and the client doesn't have to build the URL itself. The common form is a `next` field in the JSON body, or a `Link` header.
 
-```text title="Respons"
+```text title="Response"
 HTTP/1.1 200 OK
 Link: <https://api.example.com/orders?limit=10&after=10>; rel="next"
 Content-Type: application/json
