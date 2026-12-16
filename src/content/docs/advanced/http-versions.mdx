@@ -9,11 +9,13 @@ import { Aside } from '@astrojs/starlight/components';
 
 Semua server di bab-bab sebelumnya bicara HTTP/1.1, padahal saat kamu membuka situs besar lewat browser, kemungkinan besar yang dipakai HTTP/2 atau HTTP/3. Method, header, dan status code-nya tetap sama, yang berubah cara pesan-pesan itu diangkut lewat jaringan.
 
+## HTTP/1.1 dan keep-alive
+
+Di HTTP/1.0 setiap request membuka koneksi TCP baru, seperti pada gambar berikut.
+
 ![Perilaku HTTP 1.0](../../../assets/diagrams/http10-behavior.png)
 
 Gambar: [Larry Peterson dan Bruce Davie](https://github.com/SystemsApproach/book), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-
-## HTTP/1.1 dan keep-alive
 
 Server berikut menjalankan satu handler yang sama di dua port: HTTP/1.1 di 3000 dan HTTP/2 di 3001. `/slow` baru menjawab setelah 500 ms, sementara `/fast` langsung menjawab.
 
@@ -80,7 +82,7 @@ slow, HTTP/1.1 arrived after 500 ms
 fast, HTTP/1.1 arrived after 500 ms
 ```
 
-Response `/fast` sebenarnya bisa langsung dikirim, tapi terpaksa antre di belakang `/slow`. Inilah head-of-line blocking. Browser mengakalinya dengan membuka beberapa koneksi paralel ke host yang sama, biasanya sekitar enam.
+Response `/fast` sebenarnya bisa langsung dikirim, tapi terpaksa antre di belakang `/slow`. Inilah head-of-line blocking. Browser mengakalinya dengan membuka beberapa koneksi paralel ke host yang sama.
 
 ## HTTP/2: banyak stream di satu koneksi
 
@@ -116,7 +118,7 @@ slow, HTTP/2.0
 Kali ini `/fast` selesai duluan. Node melaporkan versinya sebagai `2.0`, walaupun nama resminya HTTP/2. Kalau `curl --version` milikmu memuat `HTTP2` di baris `Features`, server ini juga bisa dicoba dengan `curl --http2-prior-knowledge http://localhost:3001/fast`, yang menjawab `cepat, HTTP/2.0`.
 
 <Aside type="note">
-Contoh ini memakai HTTP/2 tanpa TLS (h2c). Browser cuma mau memakai HTTP/2 lewat HTTPS, dan versinya disepakati saat handshake TLS lewat ALPN: client menawarkan `h2` dan `http/1.1`, lalu server memilih salah satu.
+Contoh ini memakai HTTP/2 tanpa TLS (h2c). Browser cuma mau memakai HTTP/2 lewat HTTPS, dan versinya disepakati saat handshake TLS lewat ALPN: client menawarkan `h2` dan `http/1.1`.
 </Aside>
 
 ## HTTP/3 dan QUIC

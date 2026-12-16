@@ -9,11 +9,6 @@ import { Aside } from '@astrojs/starlight/components';
 
 Di Wi-Fi kafe, request login ke toko online melewati router dan jaringan milik orang lain. Kalau masih HTTP biasa, password di body request itu bisa dibaca, bahkan diubah, oleh siapa pun yang berada di jalur itu.
 
-
-![TLS](../../../assets/diagrams/tls-handshake.svg)
-
-Gambar: [Fleshgrinder](https://commons.wikimedia.org/wiki/File:Full_TLS_1.3_Handshake.svg), domain publik.
-
 ## Yang ditambahkan TLS
 
 HTTPS sebenarnya HTTP biasa yang berjalan di dalam koneksi TLS, umumnya di port 443. TLS menambahkan tiga jaminan di sekeliling request dan response itu:
@@ -24,11 +19,17 @@ HTTPS sebenarnya HTTP biasa yang berjalan di dalam koneksi TLS, umumnya di port 
 
 Dari luar, yang masih kelihatan cuma alamat IP dan biasanya nama domain. Path, query string, header, cookie, dan body ikut terenkripsi.
 
+Setelah koneksi TCP terbentuk, client dan server melakukan handshake TLS, seperti pada gambar berikut.
+
+![TLS](../../../assets/diagrams/tls-handshake.svg)
+
+Gambar: [Fleshgrinder](https://commons.wikimedia.org/wiki/File:Full_TLS_1.3_Handshake.svg), domain publik.
+
 ## Sertifikat dan CA
 
 Sertifikat berisi nama domain, public key server, masa berlaku, dan tanda tangan penerbitnya, yaitu certificate authority (CA). Browser dan sistem operasi membawa daftar CA yang dipercaya. Sertifikat yang ditandatangani salah satunya, langsung atau lewat CA perantara, diterima asal nama domainnya cocok dan belum kedaluwarsa.
 
-Buat latihan, kamu bisa membuat sertifikat self-signed yang ditandatangani dirinya sendiri. Perintah berikut membuat private key `key.pem` (tanpa password, karena `-nodes`) dan sertifikat `cert.pem` untuk `localhost` yang berlaku 30 hari.
+Buat latihan, kamu bisa membuat sertifikat self-signed. Perintah berikut membuat private key `key.pem` (tanpa password, karena `-nodes`) dan sertifikat `cert.pem` untuk `localhost` yang berlaku 30 hari.
 
 ```bash
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
@@ -46,7 +47,7 @@ subject=CN=localhost
 issuer=CN=localhost
 ```
 
-Subject dan issuer-nya sama-sama `CN=localhost` (OpenSSL versi lain bisa menulisnya `CN = localhost`). Nggak ada CA yang menjamin sertifikat ini, jadi client nggak punya alasan buat memercayainya.
+Subject dan issuer-nya sama-sama `CN=localhost`. Nggak ada CA yang menjamin sertifikat ini, jadi client nggak punya alasan buat memercayainya.
 
 ## Server HTTPS di Node
 
@@ -119,7 +120,7 @@ curl -k https://localhost:3443/
 Hello from the HTTPS server
 ```
 
-Hasilnya keluar, tapi pemeriksaan yang dilewati itu satu-satunya bukti bahwa kamu bicara dengan server yang benar. Server palsu di jaringan kafe tadi, lengkap dengan sertifikat buatannya sendiri, juga bakal diterima. Datanya tetap terenkripsi, cuma kamu nggak tahu sedang mengirimnya ke siapa. Di Node, padanannya `NODE_TLS_REJECT_UNAUTHORIZED=0` atau opsi `rejectUnauthorized: false`, dengan bahaya yang sama.
+Hasilnya keluar, tapi pemeriksaan yang dilewati itu satu-satunya bukti bahwa kamu bicara dengan server yang benar. Server palsu di jaringan kafe tadi, lengkap dengan sertifikat buatannya sendiri, juga bakal diterima. Datanya tetap terenkripsi, cuma kamu nggak tahu sedang mengirimnya ke siapa. Di Node, padanannya `NODE_TLS_REJECT_UNAUTHORIZED=0` atau opsi `rejectUnauthorized: false`.
 
 ## Di production
 
