@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-A shop's catalog page is opened thousands of times a day, yet the product list only changes a few times. If every visit downloads the same data again, bandwidth and the user's time are wasted.
+You don't walk to the shop every time you want a cup of coffee. You keep a bag at home and buy a new one when it's empty or old. A cache does the same with data. People open the catalog page of a shop thousands of times a day, but the product list only changes a few times. If every visit downloads the same data again, you waste bandwidth and your users' time.
 
 ## Cache-Control
 
@@ -17,13 +17,13 @@ A cache in the middle keeps the server's response and answers the next requests 
 
 Image: [CharlyBorkly](https://commons.wikimedia.org/wiki/File:HTTP_Proxy_Caching.svg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-The server tells the client and any caches in the middle through the `Cache-Control` header. The values used most:
+The server uses the `Cache-Control` header to tell the client and any caches in the middle what they may do. You'll see these values most:
 
-- `max-age=3600`: the response may be reused for 3600 seconds without asking the server again.
-- `no-cache`: it may be stored, but has to be validated with the server every time before it is used.
+- `max-age=3600`: you may use the response again for 3600 seconds without asking the server.
+- `no-cache`: you may store it, but you have to check with the server every time before you use it.
 - `no-store`: don't store it at all. Good for account pages or payment data.
 - `private`: only a cache that belongs to one user, which is the browser, may store it.
-- `public`: shared caches may store it too, including a CDN, a network of cache servers in many cities that serves responses from the location closest to the user.
+- `public`: shared caches may store it too. That includes a CDN, a network of cache servers in many cities that answers from the location closest to the user.
 
 The server below uses two strategies. The product list changes often, so it gets `no-cache` plus `ETag`. The category list rarely changes, so it gets `max-age` plus `Last-Modified`.
 
@@ -102,11 +102,13 @@ Content-Length: 102
 [{"id":7,"name":"Gayo Coffee 250 g","price":85000},{"id":8,"name":"Jasmine Tea 100 g","price":25000}]
 ```
 
-curl has no cache of its own, so the effect of `max-age` is only felt in a browser or a CDN. What you can observe with curl is the revalidation in the next two parts.
+curl has no cache of its own, so you only notice `max-age` in a browser or a CDN. But with curl, you can see how a client checks its copy with the server, and that's what the next two parts are about.
 
 ## ETag and If-None-Match
 
-`ETag` holds a fingerprint of the response contents. This server computes it from the SHA-256 hash of the body, so the value changes by itself when the data changes. A client that stored the response sends that ETag back in the `If-None-Match` header, which roughly means "send it again if the contents are different now". If it is still the same, the server answers `304 Not Modified` with no body. The first command below saves the body to `catalog.json` and also gets the ETag value through `-w '%header{etag}'`, a feature that exists since curl 7.84. With the curl 7.81 that ships with Ubuntu 22.04, see the value with `curl -s -D - -o /dev/null http://localhost:3000/products | grep -i etag`, then copy it into the next command.
+`ETag` holds a fingerprint of what's in the response. This server makes it from the SHA-256 hash of the body, so the value changes by itself when the data changes. A client that stored the response sends that ETag back in the `If-None-Match` header. That roughly means "send it again if it's different now". If nothing has changed, the server answers `304 Not Modified` with no body.
+
+The first command below saves the body to `catalog.json` and also gets the ETag value through `-w '%header{etag}'`, a feature that curl has had since 7.84. With the curl 7.81 in Ubuntu 22.04, look at the value with `curl -s -D - -o /dev/null http://localhost:3000/products | grep -i etag`, then copy it into the next command.
 
 ```bash
 etag=$(curl -o catalog.json -w '%header{etag}' http://localhost:3000/products)
@@ -124,7 +126,7 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-A 304 response holds only headers, so much less goes over the network, and the client uses the `catalog.json` it already has. Now change the price of one product, then send the old ETag again:
+A 304 response has only headers, so much less goes over the network. The client uses the `catalog.json` that it already has. Now change the price of one product, then send the old ETag again:
 
 ```bash
 etag=$(curl -o catalog.json -w '%header{etag}' http://localhost:3000/products)
@@ -148,12 +150,12 @@ Content-Length: 102
 The ETag no longer matches, so the server sends the new data with its new ETag.
 
 <Aside type="caution">
-`no-cache` is often mistaken for "don't cache". That header still allows storing, it only requires revalidation. For data that must not be stored at all, use `no-store`.
+People often think that `no-cache` means "don't cache". But that header still allows storing. It only says that the client must check with the server first. If nobody may store the data at all, use `no-store`.
 </Aside>
 
 ## Last-Modified and If-Modified-Since
 
-An older way uses dates. The server sends `Last-Modified`, the client sends it back in `If-Modified-Since`, and the server answers 304 if the data hasn't changed since that date:
+There's an older way that uses dates. The server sends `Last-Modified`, and the client sends it back in `If-Modified-Since`. If the data hasn't changed since that date, the server answers 304:
 
 ```bash
 curl -i http://localhost:3000/categories
@@ -179,15 +181,14 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-The precision of an HTTP date is only down to the second, so data that changes twice within one second can slip through. ETag doesn't have that problem, and if a request carries both, the server must give priority to `If-None-Match`.
+An HTTP date is only precise to the second, so if data changes twice within one second, a client can miss it. ETag doesn't have that problem. If a request carries both, the server must look at `If-None-Match` first.
 
 <Aside type="tip" title="If an AI agent does the work">
-If an agent adds cache headers, check the endpoints that hold user data, for example with `curl -si http://localhost:3000/orders | grep -i cache-control`. The result should be `private` or `no-store`. Personal data marked `public` can be stored by a CDN and then served to other users.
+If an agent adds cache headers, check the endpoints that return user data, for example with `curl -si http://localhost:3000/orders | grep -i cache-control`. The result should be `private` or `no-store`. If personal data is `public`, a CDN can store it and then show it to other users.
 </Aside>
 
 ## Summary
 
-- `Cache-Control` sets who may store a response and for how long: `max-age`, `no-cache`, `no-store`, `private`, and `public`.
-- `no-cache` still stores but always asks the server first. The real ban on storing is `no-store`.
-- With `ETag` plus `If-None-Match`, or `Last-Modified` plus `If-Modified-Since`, a server can answer `304 Not Modified` with no body as long as the client's data is still the same.
-- An ETag computed from the body changes when the data changes, and is more precise than a date.
+`Cache-Control` says who may store a response and for how long: `max-age`, `no-cache`, `no-store`, `private`, and `public`. With `no-cache`, clients still store the response but always ask the server first. To really forbid storing, use `no-store`.
+
+With `ETag` plus `If-None-Match`, or `Last-Modified` plus `If-Modified-Since`, a server can answer `304 Not Modified` with no body as long as the client's data is still the same. An ETag that you compute from the body changes when the data changes, and it's more precise than a date.

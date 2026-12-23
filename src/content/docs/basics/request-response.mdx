@@ -7,18 +7,17 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-So far curl has only shown the body, for example `Hello from the coffee shop!`. But the text that goes back and forth on the connection is much longer, and in this chapter you will read it line by line, including writing one request by hand.
+A letter has more to it than the message inside: there's an address, a date, and a stamp on the envelope. An HTTP message is the same. So far, curl has only shown you the body, for example `Hello from the coffee shop!`. But the text that goes back and forth on the connection is much longer. In this chapter, you'll read it line by line, and you'll write one request by hand.
 
 
 The picture below shows two round trips of request and response.
-
 ![HTTP request and response](../../../assets/diagrams/request-response.png)
 
 Image: [Larry Peterson and Bruce Davie](https://github.com/SystemsApproach/book), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## A request seen from the server
 
-The server below has no pages at all. It only reports the request it received as JSON. The line `await text(req)` reads the request body to the end; how that works is covered in the chapter [Body and Content-Type](../../headers-body/body-content-type/).
+The server below has no pages at all. It only reports the request it received as JSON. The line `await text(req)` reads the request body to the end. The chapter [Body and Content-Type](../../headers-body/body-content-type/) explains how that works.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -44,7 +43,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-Send a small order with the option `-d`, which makes curl use the `POST` method and put the data in the body:
+Send a small order with the option `-d`. With this option, curl uses the `POST` method and puts the data in the body:
 
 ```bash
 curl -d 'product=7&quantity=2' http://localhost:3000/orders
@@ -66,13 +65,13 @@ curl -d 'product=7&quantity=2' http://localhost:3000/orders
 }
 ```
 
-The first line of the request curl sent reads `POST /orders HTTP/1.1`. That is the request line, with three parts separated by spaces: the method, the target, and the HTTP version. Node splits it into `req.method`, `req.url`, and `req.httpVersion`.
+The first line of the request that curl sent reads `POST /orders HTTP/1.1`. That's the request line. It has three parts with spaces between them: the method, the target, and the HTTP version. Node splits it into `req.method`, `req.url`, and `req.httpVersion`.
 
-After the request line come the headers, one per line in the form `Name: value`. Node stores the names in lowercase, and the first three are always sent by curl. `Host` is required in HTTP/1.1 because one IP address can serve many domains. The last two headers appear because there is a body: `Content-Length` tells the server the body is 17 bytes, and `Content-Type` names its format. The body itself comes last, separated from the headers by one blank line.
+After the request line come the headers, one per line in the form `Name: value`. Node stores the names in lowercase. curl always sends the first three. HTTP/1.1 requires `Host`, because one IP address can serve many domains. The last two headers are there because the request has a body. `Content-Length` tells the server that the body is 20 bytes long, and `Content-Type` names its format. The body itself comes last, after one blank line.
 
 ## The response through curl -i
 
-The option `-i` makes curl also show the response's status line and headers above its body:
+With the option `-i`, curl also shows the status line and the headers of the response above its body:
 
 ```bash
 curl -i http://localhost:3000/products
@@ -99,13 +98,15 @@ Transfer-Encoding: chunked
 }
 ```
 
-The first line, `HTTP/1.1 200 OK`, is called the status line: the HTTP version, the status code, and the reason phrase. A program only cares about the number, while `OK` is just a note for humans.
+The first line, `HTTP/1.1 200 OK`, is called the status line. It holds the HTTP version, the status code, and the reason phrase. A program only cares about the number, and `OK` is just a note for humans.
 
-The `Content-Type` header is written by the server itself through `writeHead`, and the rest are added by Node. `Date` records when the response was made, always in GMT. `Connection: keep-alive` and `Keep-Alive: timeout=5` mean the TCP connection is left open for the next request, and is only closed after 5 idle seconds. `Transfer-Encoding: chunked` shows up because `writeHead` builds the headers right when it is called, before Node sees the body given to `res.end`. This server doesn't write `Content-Length` itself, so the body is sent in pieces, and the shape of those pieces is visible in the next section. A server that only uses `res.setHeader` and then `res.end(body)` gets `Content-Length`, because Node had a chance to count the body length before the headers were built.
+The server writes the `Content-Type` header itself through `writeHead`, and Node adds the rest. `Date` records when the server made the response, always in GMT. `Connection: keep-alive` and `Keep-Alive: timeout=5` mean that the TCP connection stays open for the next request, and only closes after 5 seconds of silence.
+
+Why is there a `Transfer-Encoding: chunked`? `writeHead` builds the headers right when you call it, before Node sees the body that you give to `res.end`. This server doesn't write `Content-Length` itself, so Node sends the body in pieces. You'll see what those pieces look like in the next section. If a server only uses `res.setHeader` and then `res.end(body)`, it gets a `Content-Length`, because Node could count the length of the body before it built the headers.
 
 ## Writing a request by hand
 
-The module `node:net` opens a plain TCP connection with no HTTP help at all, so you have to build the request yourself as a string. Every line ends with `\r\n` (CR then LF, often called CRLF), and the headers are closed with one extra `\r\n` that forms the blank line.
+The module `node:net` opens a plain TCP connection and doesn't help with HTTP at all, so you have to build the request yourself as a string. Every line ends with `\r\n` (CR then LF, often called CRLF). One extra `\r\n` closes the headers and makes the blank line.
 
 ```js
 import net from 'node:net';
@@ -114,7 +115,7 @@ const request =
   'POST /orders HTTP/1.1\r\n' +
   'Host: localhost:3000\r\n' +
   'Content-Type: text/plain\r\n' +
-  'Content-Length: 11\r\n' +
+  'Content-Length: 13\r\n' +
   'Connection: close\r\n' +
   '\r\n' +
   'milk coffee 2';
@@ -126,21 +127,39 @@ socket.on('end', () => console.log(raw));
 ```
 
 ```text
-HTTP/1.1 400 Bad Request
+HTTP/1.1 200 OK
+Content-Type: application/json
+Date: Wed, 23 Dec 2026 05:28:58 GMT
 Connection: close
+Transfer-Encoding: chunked
+
+e8
+{
+  "method": "POST",
+  "url": "/orders",
+  "httpVersion": "1.1",
+  "headers": {
+    "host": "localhost:3000",
+    "content-type": "text/plain",
+    "content-length": "13",
+    "connection": "close"
+  },
+  "body": "milk coffee 2"
+}
+
+0
 ```
 
-The server reads this request exactly like a request from curl. Because of `Content-Length: 11`, it takes 11 bytes after the blank line, which is `milk coffee 2`. The header `Connection: close` asks the server to close the connection after answering, and that closing triggers the `end` event in the program.
+The server reads this request exactly like a request from curl. Because of `Content-Length: 13`, it takes 13 bytes after the blank line, which is `milk coffee 2`. The header `Connection: close` asks the server to close the connection after it answers. When that happens, the program gets the `end` event.
 
-The raw response also shows the chunked format. The number `e7` below the blank line gives the length of the first chunk in hexadecimal (231 bytes), then the contents of the chunk follow. A chunk with length `0` marks the end of the body.
+The raw response also shows the chunked format. The number `e8` below the blank line gives the length of the first chunk in hexadecimal (232 bytes), and then comes the chunk itself. A chunk with length `0` marks the end of the body.
 
 <Aside type="caution">
-A Node server rejects a request whose lines end with only `\n`. Try changing every `\r\n` in the program above to `\n`, and the answer becomes `400 Bad Request`. Some servers are looser, but don't rely on that.
+A Node server rejects a request if its lines end with only `\n`. Try it: change every `\r\n` in the program above to `\n`, and the answer becomes `400 Bad Request`. Some servers are less strict, but don't rely on that.
 </Aside>
 
 ## Summary
 
-- A request is made of a request line (method, target, version), headers, a blank line, then a body that may be empty.
-- A response has the same layout, starting with a status line that holds the version, status code, and reason phrase.
-- Every line ends with CRLF, and the length of the body is known from `Content-Length` or from the chunked pieces.
-- Node adds `Date`, `Connection`, and `Keep-Alive` by itself, plus `Transfer-Encoding: chunked` if the headers are built before the body length is known.
+A request has a request line (method, target, version), headers, a blank line, and then a body that may be empty. A response looks the same, but it starts with a status line that holds the version, status code, and reason phrase. Every line ends with CRLF. The receiver knows the length of the body from `Content-Length` or from the chunked pieces.
+
+Node adds `Date`, `Connection`, and `Keep-Alive` by itself. It also adds `Transfer-Encoding: chunked` if it builds the headers before it knows how long the body is.

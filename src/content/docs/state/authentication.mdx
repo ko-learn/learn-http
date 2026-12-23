@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-The shop's admin page may only be opened by its owner, and the sales report may only be fetched by an app you have allowed. Before deciding yes or no, the server has to know who sent the request first, and that step is called authentication.
+A doorman asks two things: "Who are you?" and "Are you on the list?" This chapter is mostly about the first question. Only the owner may open the shop's admin page, and only an app that you've allowed may fetch the sales report. Before the server decides yes or no, it has to know who sent the request. That step is called authentication.
 
 ## Basic auth
 
-The simplest way to send an identity over HTTP is called Basic auth: a username and password are attached in the `Authorization` header on every request. The server below protects `/admin` this way, and `/report` with a token covered in the next section.
+The simplest way to say who you are over HTTP is Basic auth. The client puts a username and password in the `Authorization` header on every request. The server below protects `/admin` this way. It protects `/report` with a token, and we'll get to that in the section after next.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -53,7 +53,7 @@ createServer((req, res) => {
 Server running at http://localhost:3000
 ```
 
-Without credentials, the server answers `401 Unauthorized` plus a `WWW-Authenticate` header that tells the client which login scheme is accepted. A browser that receives the `Basic` scheme immediately pops up a username and password dialog. The HTTP specification actually requires this header on every 401. Login through a form and cookies has no official scheme to put there, so the server in the chapter [Cookies and Sessions](../cookie-session/), like many other web apps, sends 401 without `WWW-Authenticate`.
+Without credentials, the server answers `401 Unauthorized` plus a `WWW-Authenticate` header, which tells the client which login scheme it accepts. When a browser gets the `Basic` scheme, it shows a username and password dialog right away. The HTTP specification really does require this header on every 401. But for a login with a form and cookies, there's no official scheme to put there. So the server in the chapter [Cookies and Sessions](../cookie-session/), like many other web apps, sends 401 without `WWW-Authenticate`.
 
 ```bash
 curl -i http://localhost:3000/admin
@@ -82,7 +82,7 @@ Welcome to the admin page
 
 ## Base64 is only encoding
 
-The value that `-u` makes holds the text `admin:secret` encoded in base64. Encoding is not encryption, because anyone can reverse it without any key:
+The value that `-u` makes holds the text `admin:secret`, encoded in base64. Encoding isn't encryption. Anyone can reverse it, and they don't need a key:
 
 ```js
 const header = 'Basic ' + Buffer.from('admin:secret').toString('base64');
@@ -97,7 +97,7 @@ Basic YWRtaW46c2VjcmV0
 admin:secret
 ```
 
-That encoded header can also be reused as it is by anyone who happened to see it:
+If someone happens to see that encoded header, they can also use it again just as it is:
 
 ```bash
 curl -H 'Authorization: Basic YWRtaW46c2VjcmV0' http://localhost:3000/admin
@@ -107,11 +107,11 @@ curl -H 'Authorization: Basic YWRtaW46c2VjcmV0' http://localhost:3000/admin
 Welcome to the admin page
 ```
 
-That is why Basic auth, and really every credential sent through headers, is only safe over [HTTPS](../https-tls/).
+That's why Basic auth, and really every credential that you send in headers, is only safe over [HTTPS](../https-tls/).
 
 ## Bearer tokens and API keys
 
-APIs usually use tokens: a random string that the server gives out after login or that is created in a dashboard, then sent through `Authorization: Bearer <token>`. "Bearer" means the holder, and that is exactly how it works: whoever holds the token is treated as its owner. An API key works in a similar way. Some APIs use the `Authorization` header here too, others use a header of their own like `X-API-Key`.
+APIs usually use tokens. A token is a random string that you get from the server after login or create in a dashboard. You send it with `Authorization: Bearer <token>`. "Bearer" means the holder, and that's exactly how it works: the server treats whoever holds the token as its owner. An API key works in a similar way. Some APIs use the `Authorization` header for it too, and others use a header of their own like `X-API-Key`.
 
 ```bash
 curl -i http://localhost:3000/report
@@ -130,11 +130,11 @@ Token is missing or invalid
 Revenue today: Rp4.250.000
 ```
 
-A token like this is different from the session in the chapter [Cookies and Sessions](../cookie-session/). A session cookie is sent by the browser automatically and its data is kept on the server, so a session is easy to revoke. A token has to be attached by the client itself on every request, and it suits mobile apps, cashier apps, or other servers that call your API. There are also tokens that carry their own data plus a signature, such as a JWT. A server can check it without opening a database, but a token like that is hard to revoke before it expires.
+A token like this is different from the session in the chapter [Cookies and Sessions](../cookie-session/). The browser sends a session cookie automatically, and the data stays on the server, so it's easy to revoke a session. With a token, the client itself has to add it to every request. That suits mobile apps, cashier apps, or other servers that call your API. There are also tokens that carry their own data plus a signature, such as a JWT. A server can check one without a database, but it's hard to revoke before it expires.
 
 ## 401 or 403
 
-`401` means the server doesn't know who you are yet, because the credentials are empty or wrong. If the server already knows who you are but you really don't have permission, the answer is `403 Forbidden`. Budi's token below is valid, it's just that the report is only for the owner:
+`401` means that the server doesn't know who you are yet, because the credentials are missing or wrong. If the server already knows who you are but you don't have permission, it answers `403 Forbidden`. Budi's token below is valid. But the report is only for the owner:
 
 ```bash
 curl -i -H 'Authorization: Bearer tok_cashier_3f9a' http://localhost:3000/report
@@ -150,19 +150,22 @@ Content-Length: 29
 Budi may not view the report
 ```
 
-Logging in again helps a client that gets 401, but it is no use for 403. Sending the same token many times also won't change the answer.
+If a client gets 401, it helps to log in again. For 403, that doesn't help, and the answer won't change if you send the same token many times.
 
 <Aside type="tip" title="If an AI agent does the work">
 When an agent adds an API key to the code, check these three things:
 
-- The key is read from an environment variable, for example `process.env.SHOP_API_KEY`. Run `git grep -n "tok_"` with your key's prefix, and the result must be empty.
-- `git check-ignore .env` must print `.env`. If the output is empty, the file holding the key will get committed.
-- Look for logs that print headers, for example with `grep -rn "console.log(req.headers" .`. An `Authorization` header that ends up in a log is as leaked as a committed key.
+- The code reads the key from an environment variable, for example `process.env.SHOP_API_KEY`. Run `git grep -n "tok_"` with the prefix of your key, and the result must be empty.
+- `git check-ignore .env` must print `.env`. If the output is empty, the file with the key will end up in a commit.
+- Look for logs that print headers, for example with `grep -rn "console.log(req.headers" .`. An `Authorization` header in a log is just as leaked as a key in a commit.
 </Aside>
 
 ## Summary
 
-- `401` means the server doesn't know who you are yet, and `403` means the server knows but you aren't permitted.
-- A 401 response carries `WWW-Authenticate` naming the login scheme it accepts, for example `Basic` or `Bearer`.
-- Basic auth sends `username:password` in base64, which is easy to reverse, so it must go over HTTPS.
-- Bearer tokens and API keys work like a house key: whoever holds one can get in. A session fits browsers, and a token fits other clients.
+`401` means that the server doesn't know who you are yet, and `403` means that it knows, but you may not do this. A 401 response carries `WWW-Authenticate`, which names the login scheme it accepts, for example `Basic` or `Bearer`. Basic auth sends `username:password` in base64, which is easy to reverse, so always use it over HTTPS.
+
+Bearer tokens and API keys work like a house key: whoever holds one can get in. A session fits browsers, and a token fits other clients.
+
+---
+
+**Reviewer's Note:** The check `content !== ADMIN` stops at the first different character, so its timing can give an attacker small hints about the password. For real credentials, compare with `crypto.timingSafeEqual`, and don't write the username and password in the code.

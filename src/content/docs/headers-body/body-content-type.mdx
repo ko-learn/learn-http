@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-When a buyer presses the Order button, the shop app sends the order data in the request body. The server can only read it correctly if it knows the format, and that format is announced through the `Content-Type` header.
+If someone hands you a note in a language you can't recognize, you can't read it, even if every letter is clear. A server has the same problem with data. When a buyer presses the Order button, the shop app sends the order in the request body. The server can only read it correctly if it knows the format, and the `Content-Type` header names that format.
 
 ## Reading the body in Node
 
-A request body arrives as a stream, piece by piece. The server below collects all the pieces, then returns the `Content-Type` and the body it received. For multipart, there is one extra step explained in a moment.
+A request body arrives as a stream, piece by piece. The server below collects all the pieces, then returns the `Content-Type` and the body that it received. For multipart, there's one extra step, and we'll get to it in a moment.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -39,7 +39,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-Each `chunk` is a `Buffer`. The pieces are joined first and only then turned into text, because a single letter like `é` takes two bytes and could be split across two pieces. The `text()` function from `node:stream/consumers`, used in the earlier chapters, does the same in one line.
+Each `chunk` is a `Buffer`. We join the pieces first and only then turn them into text. A single letter like `é` takes two bytes, so it could be split across two pieces. The `text()` function from `node:stream/consumers`, which we used in the earlier chapters, does the same in one line.
 
 ## JSON, forms, and multipart
 
@@ -55,9 +55,9 @@ Content-Type: application/json
 {"product":7,"quantity":2}
 ```
 
-Ubuntu 22.04 still ships curl 7.81, which doesn't know `--json`. There, replace `--json '...'` with `-H 'Content-Type: application/json' -d '...'`.
+Ubuntu 22.04 still comes with curl 7.81, which doesn't know `--json`. There, replace `--json '...'` with `-H 'Content-Type: application/json' -d '...'`.
 
-An ordinary HTML form sends `application/x-www-form-urlencoded`, the same format as a query string. The option `-d` sends the text as it is, while `--data-urlencode` encodes the value first:
+An ordinary HTML form sends `application/x-www-form-urlencoded`, the same format as a query string. The option `-d` sends the text as it is, and `--data-urlencode` encodes the value first:
 
 ```bash
 curl -d 'product=7' --data-urlencode 'note=no sugar, little ice' http://localhost:3000/orders
@@ -69,7 +69,7 @@ Content-Type: application/x-www-form-urlencoded
 product=7&note=no+sugar%2C+little+ice
 ```
 
-For files, for example a photo of a transfer receipt, `multipart/form-data` is used. The option `-F` makes one part per field, and an `@` in front of a file name means the contents of that file are sent:
+For files, for example a photo of a transfer receipt, you use `multipart/form-data`. The option `-F` makes one part per field. If there's an `@` in front of a file name, curl sends what's in that file:
 
 ```bash
 printf 'transfer 170000\n' > receipt.txt
@@ -92,7 +92,7 @@ transfer 170000
 --BOUNDARY--
 ```
 
-Each part is separated by a boundary, a run of random characters chosen by curl and announced in `Content-Type`. Because it is random, the example server replaces it with `BOUNDARY` so it is easier to read. Each part has its own headers, and a file carries its own `filename` and `Content-Type`. This format holds up for binary data, and on a real server reading it is usually left to a library. For plain text there is `text/plain; charset=utf-8`, where `charset` says how to read the bytes.
+Between the parts, there's a boundary: a run of random characters that curl picks and names in `Content-Type`. Because it's random, the example server replaces it with `BOUNDARY`, so it's easier to read. Each part has its own headers, and a file has its own `filename` and `Content-Type`. This format also works for binary data. On a real server, you usually let a library read it. For plain text there's `text/plain; charset=utf-8`, where `charset` says how to read the bytes.
 
 ## Rejecting a bad body
 
@@ -133,7 +133,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-A common mistake: sending JSON text with `-d`, which curl labels as a form. The server replies `415`, and `-w` here shows the status code after the body:
+Here's a common mistake: you send JSON text with `-d`, and curl labels it as a form. The server replies `415`. In these commands, `-w` shows the status code after the body:
 
 ```bash
 curl -w 'status: %{http_code}\n' -d '{"product":7}' http://localhost:3000/orders
@@ -150,15 +150,18 @@ status: 400
 status: 201
 ```
 
-The part `.split(';')[0]` drops parameters like `; charset=utf-8`, so `application/json; charset=utf-8` is still accepted.
+The part `.split(';')[0]` drops parameters like `; charset=utf-8`, so the server still accepts `application/json; charset=utf-8`.
 
 <Aside type="tip" title="If an AI agent does the work">
-Test an endpoint an agent wrote with broken JSON: `curl -i -H 'Content-Type: application/json' -d '{broken' http://localhost:3000/orders`. The right answer is `400`. If you get `500`, `curl: (52) Empty reply from server`, or the next request fails with `curl: (7)`, then `JSON.parse` was allowed to throw and the server died too. Look for `JSON.parse` in its code and make sure there is a `try`/`catch` around it.
+Test an endpoint that an agent wrote with broken JSON: `curl -i -H 'Content-Type: application/json' -d '{broken' http://localhost:3000/orders`. The right answer is `400`. You may get `500` or `curl: (52) Empty reply from server`, or the next request may fail with `curl: (7)`. Then nothing caught the error from `JSON.parse`, and it may have taken the whole server down. Look for `JSON.parse` in the code and make sure there's a `try`/`catch` around it.
 </Aside>
 
 ## Summary
 
-- A body always travels with a `Content-Type`: `application/json` for APIs, `application/x-www-form-urlencoded` for forms, `multipart/form-data` for files, and `text/plain; charset=utf-8` for text.
-- In Node, collect all the body pieces first, then turn them into text or parse them as JSON.
-- `--json` sends JSON with the right header, while `-d` labels it as a form and `-F` makes multipart.
-- An unsupported format is answered with `415`, broken JSON with `400`, and neither may crash the server.
+A body always travels with a `Content-Type`: `application/json` for APIs, `application/x-www-form-urlencoded` for forms, `multipart/form-data` for files, and `text/plain; charset=utf-8` for text. In Node, collect all the pieces of the body first, then turn them into text or parse them as JSON.
+
+In curl, `--json` sends JSON with the right header, `-d` labels the data as a form, and `-F` makes multipart. Answer `415` for a format you don't support and `400` for broken JSON. Neither of them may crash the server.
+
+---
+
+**Reviewer's Note:** These servers read the whole body without a size limit. That's fine on your laptop, but in production, stop reading once the body is larger than you expect and answer `413 Content Too Large`.

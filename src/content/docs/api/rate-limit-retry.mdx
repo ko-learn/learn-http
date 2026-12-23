@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-A cashier app with a bug can send the product list request hundreds of times a second and overwhelm the shop's server. That is why many APIs limit how many requests each client can make in a given span of time, and a good client knows how to wait before trying again.
+A bakery with one oven can't serve five hundred orders at once. So the baker says: "Three per person, please, and come back in ten minutes." APIs do the same. A cashier app with a bug can ask for the product list hundreds of times a second and overload the shop's server. That's why many APIs limit how many requests each client can make in a given time. A good client knows how to wait before it tries again.
 
 ## 429 and Retry-After
 
-The server below uses a fixed window: each client address may send 3 requests per 10 seconds to `/products`. The window starts counting from the first request. This server also has `/stock`, which fails on purpose two times out of every three requests, and `/slow`, which only answers after 3 seconds. Both are used in the next parts.
+The server below uses a fixed window. Each client address may send 3 requests per 10 seconds to `/products`, and the window starts with the first request. This server also has `/stock`, which fails on purpose two times out of every three requests, and `/slow`, which only answers after 3 seconds. We'll use both in the next parts.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -93,11 +93,11 @@ Content-Length: 35
 Too many requests, try again later
 ```
 
-The fourth request gets `429 Too Many Requests` right away. The header `Retry-After: 10` says how many seconds the client has to wait. The `X-RateLimit-*` headers have no official standard, but many APIs use similar names to tell you the limit, the remaining quota, and when the quota comes back. Some APIs fill `X-RateLimit-Reset` with a number of seconds like here, others with a Unix timestamp, so read the documentation of the API you use. LLM APIs also answer 429 when the request or token limit per minute is exceeded, so the pattern in this chapter applies there directly.
+The fourth request gets `429 Too Many Requests` right away. The header `Retry-After: 10` says how many seconds the client has to wait. There's no official standard for the `X-RateLimit-*` headers, but many APIs use similar names. They tell you the limit, how many requests you have left, and when you get new ones. Some APIs fill `X-RateLimit-Reset` with a number of seconds, like here, and others with a Unix timestamp, so read the documentation of the API you use. LLM APIs also answer 429 when you go over the limit of requests or tokens per minute, so you can use everything in this chapter there too.
 
 ## Retrying with exponential backoff
 
-A client that gets 429 or 503 should wait, then try again with a longer and longer gap: 200 ms, 400 ms, 800 ms, and so on. This pattern is called exponential backoff. If the server sends `Retry-After`, that number is the one to use.
+A client that gets 429 or 503 should wait, then try again. Each time, it waits longer: 200 ms, 400 ms, 800 ms, and so on. This is called exponential backoff. If the server sends `Retry-After`, use that number.
 
 ```js
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -125,23 +125,23 @@ attempt 2: 503, retrying in 400 ms
 result: 200 Coffee stock: 12
 ```
 
-In real code, the gap should have a random amount added (jitter), for example `delay * (0.5 + Math.random())`. Without jitter, a thousand clients that failed in the same second will retry in the same second too, and a server that just recovered goes down again. The example above leaves out jitter on purpose so the output is always the same.
+In real code, add a random amount to the wait (jitter), for example `delay * (0.5 + Math.random())`. Without jitter, a thousand clients that failed in the same second will also retry in the same second, and a server that just recovered goes down again. The example above leaves out jitter on purpose, so the output is always the same.
 
 ## When it is fine to retry
 
-Repeating a request only makes sense if the failure is temporary and the request is safe to repeat:
+It only makes sense to repeat a request if the failure is temporary and it's safe to send the request again:
 
-- Status 429, 502, 503, 504, or a network error and timeout are worth trying again. Status 400, 401, 404, or 422 won't change even if you repeat it a hundred times.
-- GET, PUT, and DELETE are [idempotent](../../basics/method/), so repeating them adds no effect. POST can create a duplicate order, unless the API accepts a header like `Idempotency-Key` that lets the server recognize a repeated request.
-- Limit the number of attempts. A client that retries without stopping makes the server even more overwhelmed.
+- For status 429, 502, 503, 504, or a network error or timeout, it's worth trying again. Status 400, 401, 404, or 422 won't change, even if you repeat the request a hundred times.
+- GET, PUT, and DELETE are [idempotent](../../basics/method/), so if you repeat them, nothing extra happens. A repeated POST can create a duplicate order, unless the API accepts a header like `Idempotency-Key`, which lets the server recognize a repeated request.
+- Limit the number of attempts. A client that never stops retrying puts even more load on the server.
 
 <Aside type="caution">
-A timeout on a POST doesn't mean the request failed. The server may already have created the order, and only the response was late. Retrying a POST without `Idempotency-Key` in this situation can charge the buyer twice.
+If a POST times out, that doesn't mean the request failed. The server may already have created the order, and only the response was late. If you retry the POST without an `Idempotency-Key`, the buyer may pay twice.
 </Aside>
 
 ## Timeouts with AbortSignal
 
-Without a time limit, `fetch` can wait a very long time if the server is stuck. `AbortSignal.timeout(ms)` cancels the request when time runs out:
+Without a time limit, `fetch` can wait a very long time when the server hangs. `AbortSignal.timeout(ms)` cancels the request when time runs out:
 
 ```js
 try {
@@ -155,11 +155,14 @@ try {
 TimeoutError: The operation was aborted due to timeout
 ```
 
-The `/slow` endpoint takes 3 seconds, so the request is cancelled at 500 ms. This error, named `TimeoutError`, counts as a temporary failure, so for an idempotent request you can catch it inside the retry loop from before.
+The `/slow` endpoint takes 3 seconds, so `fetch` cancels the request at 500 ms. This error is called `TimeoutError`, and it counts as a temporary failure. For an idempotent request, you can catch it inside the retry loop from before.
 
 ## Summary
 
-- `429 Too Many Requests` means the request limit was exceeded, and `Retry-After` tells the client how long to wait.
-- The `X-RateLimit-*` headers are used by many APIs to show the limit and the remaining quota, but the exact format differs.
-- Retry with exponential backoff plus jitter, limit the number of attempts, and use `Retry-After` when it is there.
-- Repeat only temporary failures (429, some 5xx, network errors) on idempotent requests, and always set a timeout with `AbortSignal.timeout`.
+`429 Too Many Requests` means that you went over the request limit, and `Retry-After` tells you how long to wait. Many APIs show the limit and what you have left in `X-RateLimit-*` headers, but the exact format differs. Retry with exponential backoff plus jitter, limit the number of attempts, and use `Retry-After` when it's there.
+
+Only repeat temporary failures (429, some 5xx, network errors) and idempotent requests. And always set a timeout with `AbortSignal.timeout`.
+
+---
+
+**Reviewer's Note:** Two details to improve in real code. `Retry-After` can also hold a date and not just seconds, and then `Number(...)` gives `NaN` and this client falls back to its own delay. And the server never removes old addresses from the `usage` map, so it slowly grows. Clean up expired entries, or keep the counters in Redis with an expiry time.

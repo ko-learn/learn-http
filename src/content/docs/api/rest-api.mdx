@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-A cashier app, a shop page, and a mobile app all need product data from the same server. All three are easier to build if the API's URLs, methods, and status codes follow a pattern that can be guessed, and the most common pattern is called REST.
+In a good library, you can find a book you've never looked for before, because the shelves follow a system. REST is a system like that for APIs. A cashier app, a shop page, and a mobile app all need product data from the same server. It's easier to build all three if you can guess the URLs, methods, and status codes of the API. The most common pattern for that is called REST.
 
 ## Resources and URLs
 
-REST was originally a broader architectural style, but in everyday talk "REST API" usually means this pattern: the URL points to a resource (a noun), and the method decides the action. `/products` means a collection of products, `/products/7` means one product. A URL like `/deleteProduct?id=7` slips the action into the URL, when that is the job of the method.
+REST was originally a broader style of architecture. In everyday talk, "REST API" usually means this pattern: the URL points to a resource (a noun), and the method decides the action. `/products` is a collection of products, and `/products/7` is one product. A URL like `/deleteProduct?id=7` puts the action into the URL, and that's the job of the method.
 
 | Method | URL | Action | Status on success |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ REST was originally a broader architectural style, but in everyday talk "REST AP
 
 ## A product API in memory
 
-The server below keeps products in a `Map`, so the data goes back to the start every time the server restarts. All errors are sent in the same shape, `{"error":{"code":...,"message":...}}`, so a client only needs to write one piece of error handling.
+The server below keeps products in a `Map`, so the data starts fresh every time you restart the server. It sends all errors in the same shape, `{"error":{"code":...,"message":...}}`, so a client only needs to write its error handling once.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -118,7 +118,7 @@ Server running at http://localhost:3000
 
 ## One round of CRUD
 
-Create, read, update, delete. Start by adding a product:
+CRUD stands for create, read, update, delete. Start by adding a product:
 
 ```bash
 curl -i -H 'Content-Type: application/json' \
@@ -138,7 +138,7 @@ Keep-Alive: timeout=5
 {"id":7,"name":"Toraja Coffee 250 g","price":92000}
 ```
 
-The status `201 Created` tells the client that a new resource was made, and the `Location` header shows its address. The client doesn't have to guess the id the server used. The rest is get, change the price, delete, then get again:
+The status `201 Created` tells the client that the server made a new resource, and the `Location` header shows its address. So the client doesn't have to guess the id. Now get the product, change its price, delete it, and try to get it again:
 
 ```bash
 curl http://localhost:3000/products/7
@@ -158,11 +158,11 @@ Keep-Alive: timeout=5
 {"error":{"code":"product_not_found","message":"Product 7 does not exist"}}
 ```
 
-PATCH only changes the fields that were sent, so `name` stays whole. DELETE answers `204 No Content` with no body, and the GET after it gets the error `product_not_found` with status 404.
+PATCH only changes the fields that you send, so `name` stays the same. DELETE answers `204 No Content` with no body. The GET after it gets the error `product_not_found` with status 404.
 
 ## Consistent errors
 
-Now try the three mistakes clients make most often: a product with no price, an id that doesn't exist, and a method that isn't supported.
+Now try the three mistakes that clients make most often: a product with no price, an id that doesn't exist, and a method that the API doesn't support.
 
 ```bash
 curl -w 'status %{http_code}\n' -H 'Content-Type: application/json' -d '{"name":"Green Tea"}' http://localhost:3000/products
@@ -186,21 +186,21 @@ Keep-Alive: timeout=5
 {"error":{"code":"method_not_allowed","message":"PUT is not supported on /products/1"}}
 ```
 
-`422` is used for JSON that is well formed but whose contents break the rules, unlike `400` for a body that can't even be parsed. The `405` response includes an `Allow` header with the methods that are accepted, so the client knows what to use.
+You use `422` for JSON that's well formed but whose contents break the rules. `400` is for a body that the server can't even parse. The `405` response includes an `Allow` header with the methods that work, so the client knows what to use.
 
 <Aside type="tip" title="If an AI agent does the work">
-An endpoint an agent writes usually passes on the success path. Before you trust it, send three wrong requests and check the status and the body:
+An endpoint from an agent usually works when everything goes right. Before you trust it, send three wrong requests and check the status and the body:
 
 - A missing required field: `curl -i -H 'Content-Type: application/json' -d '{}' http://localhost:3000/products` should get 422, not 201 or 500.
 - An id that doesn't exist: `curl -i http://localhost:3000/products/99999` should get 404 with the same error shape.
 - The wrong method: `curl -i -X PUT http://localhost:3000/products/1` should get 405 with an `Allow` header.
 
-After that, send one valid request again to make sure the server didn't die too.
+After that, send one valid request again to make sure that the server didn't crash.
 </Aside>
 
 ## Pagination
 
-A long product list is sent page by page through query parameters. This server uses `page` and `per_page`, and also sends `total` so the client can work out the number of pages:
+An API sends a long product list page by page, and the client uses query parameters to say which page it wants. This server uses `page` and `per_page`. It also sends `total`, so the client can work out the number of pages:
 
 ```bash
 curl 'http://localhost:3000/products?page=2&per_page=2'
@@ -210,11 +210,14 @@ curl 'http://localhost:3000/products?page=2&per_page=2'
 {"data":[{"id":3,"name":"Palm Sugar 500 g","price":30000},{"id":4,"name":"Cocoa Powder 200 g","price":45000}],"page":2,"per_page":2,"total":6}
 ```
 
-The URL needs quotes, because without them the shell reads `&` as a command to run curl in the background. Pagination with page numbers is easy to build, but items can shift if new data comes in between two requests. Big APIs often use a cursor, for example `?after=6`, which points at the last item the client has received.
+The URL needs quotes. Without them, the shell reads `&` as an order to run curl in the background. Pages with numbers are easy to build, but items can shift if new data comes in between two requests. Big APIs often use a cursor, for example `?after=6`, which points at the last item that the client got.
 
 ## Summary
 
-- A URL names a resource (`/products`, `/products/7`), and the method decides the action.
-- Adding data is answered with `201` plus `Location`, and deleting is answered with `204` with no body.
-- Errors use one JSON shape, with the right status: `400` for broken JSON, `404` for a resource that doesn't exist, `405` plus `Allow` for the wrong method, and `422` for data that breaks the rules.
-- Long lists are split with query parameters like `page` and `per_page`, or a cursor if the data changes often.
+A URL names a resource (`/products`, `/products/7`), and the method decides the action. Answer `201` plus `Location` when you add data, and `204` with no body when you delete it. Errors use one JSON shape and the right status: `400` for broken JSON, `404` for a resource that doesn't exist, `405` plus `Allow` for the wrong method, and `422` for data that breaks the rules.
+
+Split long lists with query parameters like `page` and `per_page`, or use a cursor if the data changes often.
+
+---
+
+**Reviewer's Note:** `readJson` collects the whole body with no size limit, and this API lets anyone create or delete products. Both are fine on your laptop. In production, answer `413` when a body is too large, and check who may use each route (see the chapter Authentication).

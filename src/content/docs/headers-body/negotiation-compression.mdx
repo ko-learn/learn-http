@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-The same product data is needed in different forms: the phone app wants JSON, the cashier script prefers plain text, and a buyer from abroad understands English better. The client states its wish through the `Accept` header, then the server picks the version that fits best. This bargaining is called content negotiation.
+In a cafe you can say "coffee, please, or tea if you're out of coffee." You name what you'd like best, and the staff give you what they have. HTTP can do the same. Different clients need the same product data in different forms: the phone app wants JSON, the cashier script prefers plain text, and a buyer from abroad understands English better. The client says what it wants in the `Accept` header, and the server picks the version that fits best. We call this content negotiation.
 
 ## Accept and choosing a format
 
-The `Accept` header holds a list of media types, optionally with a `q` weight between 0 and 1. Without `q`, the weight is 1. The function `chooseFormat` on this server sorts that list and takes the first format that is available. `/greeting` and `/products` are used in the next parts.
+The `Accept` header holds a list of media types. Each one can have a weight `q` between 0 and 1, and without `q`, the weight is 1. The function `chooseFormat` on this server sorts that list and takes the first format that it has. We'll use `/greeting` and `/products` in the next parts.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -72,7 +72,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-curl sends `Accept: */*` unless told otherwise, so the server picks JSON. The next two requests ask for text, but the last one gives text a weight of 0.5, lower than JSON:
+curl sends `Accept: */*` unless you tell it something else, so the server picks JSON. The next two requests ask for text, but the last one gives text a weight of 0.5, lower than JSON:
 
 ```bash
 curl http://localhost:3000/products/7
@@ -86,7 +86,7 @@ Gayo Coffee 250 g, Rp85000
 {"id":7,"name":"Gayo Coffee 250 g","price":85000}
 ```
 
-If none of the formats can be met, the server may answer `406 Not Acceptable`:
+If the server has none of the formats, it may answer `406 Not Acceptable`:
 
 ```bash
 curl -i -H 'Accept: application/xml' http://localhost:3000/products/7
@@ -103,11 +103,11 @@ Transfer-Encoding: chunked
 Available: application/json, text/plain
 ```
 
-The HTTP specification also lets a server ignore `Accept` and send its default format, and many servers choose that. The client still has to check `Content-Type` in the response.
+The HTTP specification also lets a server ignore `Accept` and send its default format, and many servers do that. So the client still has to check `Content-Type` in the response.
 
 ## Accept-Language
 
-Browsers send the user's preferred languages, for example `en-US,en;q=0.9,es;q=0.8`. This server only looks at the first language, then names the language of its answer in `Content-Language`:
+Browsers send the languages that the user prefers, for example `en-US,en;q=0.9,es;q=0.8`. This server only looks at the first language, then names the language of its answer in `Content-Language`:
 
 ```bash
 curl -i -H 'Accept-Language: en-US,en;q=0.9,es;q=0.8' http://localhost:3000/greeting
@@ -130,7 +130,7 @@ Bienvenido a la tienda de café
 
 ## Compressing with gzip
 
-A list of 30 products as JSON is full of repetition, good material for compression. The client names the compression formats it understands through `Accept-Encoding`. If it includes `gzip`, the server compresses the body with `zlib.gzipSync` and sets `Content-Encoding: gzip`. The option `-D -` shows the response headers, and `-o /dev/null` throws away the body, which is binary data:
+A list of 30 products as JSON repeats the same words again and again, so it compresses very well. The client names the compression formats it understands in `Accept-Encoding`. If `gzip` is one of them, the server compresses the body with `zlib.gzipSync` and sets `Content-Encoding: gzip`. The option `-D -` shows the response headers, and `-o /dev/null` throws away the body, which is binary data:
 
 ```bash
 curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:3000/products
@@ -147,7 +147,7 @@ Keep-Alive: timeout=5
 Transfer-Encoding: chunked
 ```
 
-The option `--compressed` makes curl send an `Accept-Encoding` with all the formats it supports, then unpack the compressed body itself. `%{size_download}` counts the bytes that really went over the network:
+With the option `--compressed`, curl sends an `Accept-Encoding` with all the formats it supports, then unpacks the compressed body itself. `%{size_download}` counts the bytes that really went over the network:
 
 ```bash
 curl -s -o /dev/null -w '%{size_download}\n' http://localhost:3000/products
@@ -161,19 +161,22 @@ curl -s --compressed http://localhost:3000/products | cut -c 1-60
 [{"id":1,"name":"Arabica Coffee 1","price":50000},{"id":2,"n
 ```
 
-Out of 1454 bytes, only 274 went over the wire. The numbers may differ a little on your computer, but the gap is still big. The last line shows curl already unpacked the compression, so ordinary JSON is shown.
+Out of 1514 bytes, only 271 went over the wire. The numbers may be a little different on your computer, but the gap is still big. The last line shows that curl has already unpacked the body, so you see ordinary JSON.
 
 <Aside type="caution">
-Sending `-H 'Accept-Encoding: gzip'` without `--compressed` makes curl accept the gzip body without unpacking it. In the terminal, curl refuses to print that binary data and suggests `--output`. A small body also doesn't need compressing, because the gzip header can make the result bigger.
+If you send `-H 'Accept-Encoding: gzip'` without `--compressed`, curl gets the gzip body but doesn't unpack it. In the terminal, curl refuses to print that binary data and suggests `--output`. Also, don't compress a small body. The gzip header can even make the result bigger.
 </Aside>
 
 ## Vary
 
-A response whose result depends on a request header has to name that header in `Vary`. The server above sets `Vary: Accept` on `/products/7`, `Vary: Accept-Language` on `/greeting`, and `Vary: Accept-Encoding` on `/products`. A cache, whether in a browser or a CDN, uses `Vary` as part of its storage key. Without this header, a cache could store the gzip version and then hand it to a client that can't unpack it, or serve an English greeting to a buyer who asked for Spanish.
+If a response depends on a request header, the server has to name that header in `Vary`. The server above sets `Vary: Accept` on `/products/7`, `Vary: Accept-Language` on `/greeting`, and `Vary: Accept-Encoding` on `/products`. A cache in a browser or a CDN uses `Vary` as part of the key under which it stores the response. Without this header, a cache could store the gzip version and then give it to a client that can't unpack it. Or it could show an English greeting to a buyer who asked for Spanish.
 
 ## Summary
 
-- `Accept`, `Accept-Language`, and `Accept-Encoding` convey the format, language, and compression the client wants, with `q` weights.
-- The server picks the best version and names it through `Content-Type`, `Content-Language`, or `Content-Encoding`, or answers `406` if nothing fits.
-- `zlib.gzipSync` shrinks a repetitive body a lot, and `curl --compressed` unpacks it again.
-- `Vary` tells caches which request headers help decide the contents of the response.
+With `Accept`, `Accept-Language`, and `Accept-Encoding`, the client says which format, language, and compression it wants, with `q` weights. The server picks the best version and names it in `Content-Type`, `Content-Language`, or `Content-Encoding`. If nothing fits, it answers `406`.
+
+`zlib.gzipSync` makes a body with a lot of repetition much smaller, and `curl --compressed` unpacks it again. `Vary` tells caches which request headers change the response.
+
+---
+
+**Reviewer's Note:** The check `includes('gzip')` on this server would also say yes to `Accept-Encoding: gzip;q=0`, which means "please no gzip". In a real project, let a library or your web server (nginx, a CDN) handle this. `gzipSync` also blocks Node while it works, so for large bodies use the stream version, `zlib.createGzip()`.

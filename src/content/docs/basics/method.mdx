@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-The address `/orders` in the shop is used for two things: seeing the list of orders and creating a new order. The server tells them apart by the first word in the request line, which is the method.
+A door has one address, but you can knock on it, open it, or paint it. The address `/orders` in the shop is like that. You use it for two things: to see the list of orders and to create a new order. The server tells them apart by the first word in the request line, and that word is the method.
 
 ## One URL, several methods
 
-This server keeps orders in memory. `GET` and `HEAD` on `/orders` return the list, `POST` creates a new order, and `DELETE` on `/orders/1` deletes order number 1. Other methods are answered with `405 Method Not Allowed`, together with an `Allow` header that names the methods you can use.
+This server keeps orders in memory. `GET` and `HEAD` on `/orders` return the list, `POST` creates a new order, and `DELETE` on `/orders/1` deletes order number 1. For other methods, the server answers `405 Method Not Allowed`, together with an `Allow` header that names the methods you can use.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -70,7 +70,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-The option `-d` makes curl send `POST`. Send the same order twice, then look at the list with `GET`, curl's default method:
+With the option `-d`, curl sends `POST`. Send the same order twice, then look at the list with `GET`, curl's default method:
 
 ```bash
 curl -d 'product=7&quantity=2' http://localhost:3000/orders
@@ -84,11 +84,11 @@ curl http://localhost:3000/orders
 [{"id":1,"product":7,"quantity":2},{"id":2,"product":7,"quantity":2}]
 ```
 
-Two identical requests produce two orders. That is why a "Pay" button clicked twice can create a double charge if the server doesn't guard against it.
+Two identical requests make two orders. So if a buyer clicks a "Pay" button twice, they may pay twice, unless the server guards against it.
 
 ## Safe and idempotent
 
-These two properties decide what a client, browser, or proxy may do with a request. A method is called safe if it doesn't change anything on the server, so it can be called at any time with no consequences. A method is called idempotent if sending the same request once or ten times ends with the same server state, so it is safe to repeat when a connection drops.
+Two properties decide what a client, browser, or proxy may do with a request. A method is safe if it doesn't change anything on the server, so you can call it at any time and nothing happens. A method is idempotent if you can send the same request once or ten times and the server ends up in the same state. So if the connection drops, you can simply send it again.
 
 | Method | Used for | Safe | Idempotent |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ These two properties decide what a client, browser, or proxy may do with a reque
 | `PATCH` | changing part of the data | no | not necessarily |
 | `DELETE` | deleting | no | yes |
 
-Methods other than `GET` and `POST` are chosen with `-X`. The body of a `DELETE` response on this server is empty, so `-w '%{http_code}\n'` is enough to show its status code:
+For methods other than `GET` and `POST`, use `-X`. The body of a `DELETE` response on this server is empty, so `-w '%{http_code}\n'` is enough to show its status code:
 
 ```bash
 curl -w '%{http_code}\n' -X DELETE http://localhost:3000/orders/1
@@ -112,11 +112,11 @@ curl -w '%{http_code}\n' -X DELETE http://localhost:3000/orders/1
 404
 ```
 
-The answers differ, `204` and then `404`, but the server state afterward is the same: order number 1 is gone. Idempotent is about the effect on the server, not about identical responses.
+The answers are different, `204` and then `404`, but the server ends up in the same state: order number 1 is gone. Idempotent is about the effect on the server, not about getting the same response.
 
 ## HEAD and OPTIONS
 
-`HEAD` asks for the same headers as `GET` without its body. In curl, the option is `-I`:
+`HEAD` asks for the same headers as `GET`, but without the body. In curl, the option is `-I`:
 
 ```bash
 curl -I http://localhost:3000/orders
@@ -131,7 +131,7 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-`Content-Length` still tells you the size of the body that `GET` would send, so `HEAD` is useful for checking the size or existence of something without downloading it. `OPTIONS` asks which methods a URL accepts, and the server answers through the `Allow` header. The same header is sent when a method is rejected:
+`Content-Length` still tells you the size of the body that `GET` would send. So with `HEAD`, you can check how big something is, or whether it exists, and you don't have to download it. `OPTIONS` asks which methods a URL accepts, and the server answers through the `Allow` header. It sends the same header when it rejects a method:
 
 ```bash
 curl -i -X OPTIONS http://localhost:3000/orders
@@ -154,16 +154,15 @@ Transfer-Encoding: chunked
 ```
 
 <Aside type="caution">
-Don't use `curl -X HEAD`. curl sends the `HEAD` method, but still waits for a body that will never come, so the command hangs. Use `-I`.
+Don't use `curl -X HEAD`. curl sends the `HEAD` method, but it still waits for a body that will never come, so the command hangs. Use `-I`.
 </Aside>
 
 ## GET must not change data
 
-Suppose a cancel button is made as an ordinary link to `/orders/1/cancel`, which is sent with `GET`. A chat app that builds link previews, a search engine crawler, or a browser that preloads pages can open that link with nobody clicking it, and the order is cancelled by itself. All those tools assume `GET` is safe. A cache may also answer `GET` without passing it on to the server. Changing data has to go through `POST`, `PUT`, `PATCH`, or `DELETE`.
+Suppose you make a cancel button as an ordinary link to `/orders/1/cancel`, so the browser sends it with `GET`. A chat app that builds link previews can open that link. So can the crawler of a search engine, or a browser that preloads pages. Nobody clicked it, and the order gets cancelled by itself. All those tools believe that `GET` is safe. A cache may also answer a `GET` without passing it on to the server. If you want to change data, use `POST`, `PUT`, `PATCH`, or `DELETE`.
 
 ## Summary
 
-- The method decides the action on a URL. `/orders` can be read with `GET` and added to with `POST`.
-- `GET`, `HEAD`, and `OPTIONS` are safe. `PUT` and `DELETE` are idempotent, but `POST` isn't, so two identical `POST`s make two records.
-- Use `-X` to choose a method and `-I` for `HEAD`, not `-X HEAD`.
-- A rejected method is answered with `405` and an `Allow` header, the same header as the `OPTIONS` answer.
+The method decides what happens to a URL. You can read `/orders` with `GET` and add to it with `POST`. `GET`, `HEAD`, and `OPTIONS` are safe. `PUT` and `DELETE` are idempotent, but `POST` isn't, so two identical `POST`s make two records.
+
+In curl, use `-X` to choose a method and `-I` for `HEAD`, not `-X HEAD`. When a server rejects a method, it answers `405` with an `Allow` header, the same header that you get from `OPTIONS`.

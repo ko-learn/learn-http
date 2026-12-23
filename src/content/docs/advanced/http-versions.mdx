@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-All the servers in the earlier chapters speak HTTP/1.1, yet when you open a big site in a browser, it most likely uses HTTP/2 or HTTP/3. The methods, headers, and status codes stay the same. What changes is how those messages are carried across the network.
+Think of three ways to move boxes: one truck on one lane, a highway with many lanes, and a highway where a crash in one lane doesn't stop the others. That's roughly HTTP/1.1, HTTP/2, and HTTP/3. All the servers in the earlier chapters speak HTTP/1.1. But when you open a big site in a browser, it most likely uses HTTP/2 or HTTP/3. The methods, headers, and status codes stay the same. What changes is how those messages travel across the network.
 
 ## HTTP/1.1 and keep-alive
 
@@ -17,7 +17,7 @@ In HTTP/1.0, every request opens a new TCP connection, as in the picture below.
 
 Image: [Larry Peterson and Bruce Davie](https://github.com/SystemsApproach/book), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The server below runs one handler on two ports: HTTP/1.1 on 3000 and HTTP/2 on 3001. `/slow` only answers after 500 ms, while `/fast` answers right away.
+The server below runs one handler on two ports: HTTP/1.1 on 3000 and HTTP/2 on 3001. `/slow` only answers after 500 ms, and `/fast` answers right away.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -39,7 +39,7 @@ http.createServer(handler).listen(3000, () => {
 HTTP/1.1 on port 3000, HTTP/2 on port 3001
 ```
 
-Opening a new TCP connection for every request is expensive, even more so with a TLS handshake on top. HTTP/1.1 keeps the connection open (keep-alive) so the next request can use it. curl shows this if you give it two URLs at once:
+It's expensive to open a new TCP connection for every request, even more so with a TLS handshake on top. HTTP/1.1 keeps the connection open (keep-alive), so the next request can use it. curl shows this if you give it two URLs at once:
 
 ```bash
 curl -w 'new connections: %{num_connects}, version: %{http_version}\n' \
@@ -53,11 +53,11 @@ fast, HTTP/1.1
 new connections: 0, version: 1.1
 ```
 
-The second request reuses the first connection, so its `num_connects` is 0.
+The second request uses the first connection again, so its `num_connects` is 0.
 
 ## Head-of-line blocking
 
-The problem is that one HTTP/1.1 connection serves only one request at a time. An HTTP/1.1 response also doesn't carry a label saying which request it answers, so even if the client sends two requests at once (pipelining), the responses have to come back in the same order. This program sends `/slow` and then `/fast` on one connection through `node:net`:
+The problem is that one HTTP/1.1 connection only handles one request at a time. A response in HTTP/1.1 also has no label that says which request it answers. So even if the client sends two requests at once (pipelining), the responses have to come back in the same order. This program sends `/slow` and then `/fast` on one connection through `node:net`:
 
 ```js
 import { connect } from 'node:net';
@@ -82,13 +82,13 @@ slow, HTTP/1.1 arrived after 500 ms
 fast, HTTP/1.1 arrived after 500 ms
 ```
 
-The `/fast` response could have been sent right away, but it has to wait behind `/slow`. That is head-of-line blocking. Browsers work around it by opening several parallel connections to the same host.
+The server could have sent the `/fast` response right away, but it has to wait behind `/slow`. That's called head-of-line blocking. Browsers work around it: they open several connections to the same host at the same time.
 
 ## HTTP/2: many streams on one connection
 
-HTTP/2 breaks messages into small binary frames, and every frame carries a stream number. Because each piece clearly belongs to a request, many requests can run at once on one connection (multiplexing), and the responses may finish in any order. Headers are also compressed with HPACK, so repeated headers, like cookie and user-agent, aren't sent in full every time.
+HTTP/2 breaks messages into small binary frames, and every frame carries a stream number. It's always clear which request a piece belongs to. So many requests can run at once on one connection (multiplexing), and the responses may finish in any order. HTTP/2 also compresses headers with HPACK, so repeated headers, like cookie and user-agent, don't go over the network in full every time.
 
-On some systems curl doesn't support HTTP/2 yet, so the client below uses the `node:http2` module. Two requests are sent on one connection, in the same order as before:
+On some systems, curl doesn't support HTTP/2 yet, so the client below uses the `node:http2` module. It sends two requests on one connection, in the same order as before:
 
 ```js
 import http2 from 'node:http2';
@@ -115,17 +115,17 @@ fast, HTTP/2.0
 slow, HTTP/2.0
 ```
 
-This time `/fast` finishes first. Node reports the version as `2.0`, even though the official name is HTTP/2. If your `curl --version` lists `HTTP2` on the `Features` line, you can also try this server with `curl --http2-prior-knowledge http://localhost:3001/fast`, which answers `fast, HTTP/2.0`.
+This time `/fast` finishes first. Node reports the version as `2.0`, even though the official name is HTTP/2. Does your `curl --version` list `HTTP2` on the `Features` line? Then you can also try this server with `curl --http2-prior-knowledge http://localhost:3001/fast`, which answers `fast, HTTP/2.0`.
 
 <Aside type="note">
-This example uses HTTP/2 without TLS (h2c). Browsers only use HTTP/2 over HTTPS, and the version is agreed during the TLS handshake through ALPN: the client offers `h2` and `http/1.1`.
+This example uses HTTP/2 without TLS (h2c). Browsers only use HTTP/2 over HTTPS. The two sides agree on the version during the TLS handshake through ALPN: the client offers `h2` and `http/1.1`.
 </Aside>
 
 ## HTTP/3 and QUIC
 
-HTTP/2 still runs on top of TCP, and TCP delivers data in order. One lost packet holds up every stream until that packet is sent again, so head-of-line blocking moves down to the lower layer. HTTP/3 runs on QUIC, a protocol on top of UDP that carries TLS 1.3 inside it and handles each stream separately. Its connections are also set up faster and can survive a phone moving from Wi-Fi to mobile data.
+HTTP/2 still runs on top of TCP, and TCP delivers data in order. If one packet gets lost, every stream waits until that packet is sent again. So head-of-line blocking is still there, only one layer lower. HTTP/3 runs on QUIC, a protocol on top of UDP that has TLS 1.3 built in and handles each stream separately. It also sets up connections faster, and they survive when a phone moves from Wi-Fi to mobile data.
 
-You can check which version a real site uses with curl, as long as the `Features` line from before lists `HTTP2`, and for the second test also `HTTP3`:
+With curl, you can check which version a real site uses, as long as the `Features` line from before lists `HTTP2`. For the second test, you also need `HTTP3`:
 
 ```bash title="Terminal"
 curl -sI --http2 https://example.com | head -n 1
@@ -136,11 +136,10 @@ If both the server and your curl support it, the first line starts with `HTTP/2`
 
 ## What changes for application code
 
-Almost nothing. The handler in `server.js` served both versions without a single change. The difference is underneath: HTTP/2 uses pseudo-headers like `:path` and `:status`, header names are always lowercase, and connection-specific headers like `Connection` and `Keep-Alive` are forbidden. In production, HTTP/2 and HTTP/3 are usually handled by a reverse proxy or CDN, while the application behind it still receives HTTP/1.1.
+Almost nothing. The handler in `server.js` worked for both versions without a single change. The differences are underneath. HTTP/2 uses pseudo-headers like `:path` and `:status`, header names are always lowercase, and headers about the connection itself, like `Connection` and `Keep-Alive`, are forbidden. In production, a reverse proxy or CDN usually handles HTTP/2 and HTTP/3, and the application behind it still gets HTTP/1.1.
 
 ## Summary
 
-- HTTP/1.1 reuses a connection through keep-alive, but one connection serves only one response at a time, and a slow response holds up the others.
-- HTTP/2 sends binary frames with stream numbers, so many requests can run at once on one connection, with compressed headers.
-- HTTP/3 moves to QUIC on top of UDP, so a lost packet only holds up its own stream.
-- Methods, headers, and status codes stay the same in every version, so application code hardly changes.
+HTTP/1.1 uses a connection again through keep-alive. But one connection only handles one response at a time, and a slow response holds up the others. HTTP/2 sends binary frames with stream numbers, so many requests can run at once on one connection, with compressed headers. HTTP/3 moves to QUIC on top of UDP, so a lost packet only holds up its own stream.
+
+Methods, headers, and status codes stay the same in every version, so your application code hardly changes.

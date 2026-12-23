@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-An order tracking page wants to show a new status as soon as it changes, and a chatbot wants to show its answer word by word. Both need a response that is sent a little at a time while the connection stays open, without waiting for everything to finish.
+You can wait for a letter that tells the whole story, or you can stay on the phone and hear it bit by bit. Some pages need the phone call. An order tracking page wants to show a new status as soon as it changes, and a chatbot wants to show its answer word by word. For both, the server sends the response a little at a time and keeps the connection open. The client doesn't have to wait until everything is finished.
 
 ## A response that arrives in stages
 
-If the server calls `res.write()` several times before `res.end()`, Node doesn't know the length of the body when the headers are sent. The `Content-Length` header is replaced by `Transfer-Encoding: chunked`, and the body is sent in pieces, a format you have seen in the chapter [Anatomy of a Request and Response](../../basics/request-response/). The server below has two endpoints: `/checkout` for this example, and `/orders/7/status` for the next part.
+If the server calls `res.write()` several times before `res.end()`, Node doesn't know the length of the body when it sends the headers. So it uses `Transfer-Encoding: chunked` in place of the `Content-Length` header and sends the body in pieces. You've already seen that format in the chapter [Anatomy of a Request and Response](../../basics/request-response/). The server below has two endpoints: `/checkout` for this example, and `/orders/7/status` for the next part.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -65,7 +65,7 @@ Saving order
 Done
 ```
 
-In the terminal, the three lines show up one by one with a 300 ms gap. The option `--raw` shows the real shape on the network: each piece starts with its length in hexadecimal, and a piece of size `0` marks the end of the body.
+In the terminal, the three lines show up one by one, 300 ms apart. The option `--raw` shows what really goes over the network. Each piece starts with its length in hexadecimal, and a piece of size `0` marks the end of the body.
 
 ```bash
 curl --raw http://localhost:3000/checkout
@@ -84,11 +84,11 @@ Done
 0
 ```
 
-The hexadecimal `e` equals 14, which is the length of `Checking stock` plus the newline character.
+The hexadecimal `f` equals 15, which is the length of `Checking stock` plus the newline character.
 
 ## The Server-Sent Events format
 
-Server-Sent Events (SSE) uses that streaming with an agreed text format. The response has `Content-Type: text/event-stream`, and each event is made of several `name: value` lines ending with one blank line. `data:` holds the payload, `event:` names the type of event, and `id:` gives a number used when reconnecting. The option `-N` turns off curl's output buffer so each event is printed as soon as it arrives:
+Server-Sent Events (SSE) is that kind of streaming with a fixed text format. The response has `Content-Type: text/event-stream`. Each event has several `name: value` lines and ends with one blank line. `data:` holds the data itself, `event:` names the type of event, and `id:` gives a number that the client uses when it reconnects. The option `-N` turns off curl's output buffer, so curl prints each event as soon as it arrives:
 
 ```bash
 curl -N http://localhost:3000/orders/7/status
@@ -111,11 +111,11 @@ event: done
 data: {}
 ```
 
-LLM APIs use the same format when their streaming option is on. Each event carries a few tokens of the answer, and that is what makes the text appear bit by bit on the screen.
+LLM APIs use the same format when you turn on their streaming option. Each event carries a few tokens of the answer. That's why the text appears bit by bit on the screen.
 
 ## Reading a stream in Node
 
-`fetch` returns the response as soon as its headers arrive, and the body can be read piece by piece through a reader. A piece doesn't necessarily hold exactly one event, so text that isn't yet ended by a blank line is kept aside in `rest`:
+`fetch` returns the response as soon as its headers arrive, and you can read the body piece by piece through a reader. A piece doesn't always hold exactly one event. So the code keeps text that doesn't end with a blank line yet in `rest`:
 
 ```js
 const res = await fetch('http://localhost:3000/orders/7/status');
@@ -151,11 +151,11 @@ status 3 {"order":7,"status":"shipped"}
 done - {}
 ```
 
-LLM API SDKs read streams in a similar way, because the request is a POST with an API key in a header, two things that `EventSource` in the next section can't do.
+The SDKs of LLM APIs read streams in a similar way. They have to, because the request is a POST with an API key in a header, and `EventSource` in the next section can't do either of those.
 
 ## EventSource in the browser
 
-Browsers have `EventSource`, which does this parsing itself:
+Browsers have `EventSource`, which does this parsing for you:
 
 ```js title="Browser"
 const source = new EventSource('/orders/7/status');
@@ -165,7 +165,7 @@ source.addEventListener('status', (e) => {
 source.addEventListener('done', () => source.close());
 ```
 
-If the connection drops, `EventSource` reconnects automatically and sends a `Last-Event-ID` header holding the last `id` it received. This server uses that header to continue from the next event:
+If the connection drops, `EventSource` reconnects automatically and sends a `Last-Event-ID` header with the last `id` it received. This server uses that header to continue with the next event:
 
 ```bash
 curl -N -H 'Last-Event-ID: 2' http://localhost:3000/orders/7/status
@@ -181,14 +181,17 @@ data: {}
 ```
 
 <Aside type="caution">
-`EventSource` also reconnects when the server closes the stream normally. Without a closing event like `resolve` that calls `close()`, the browser will keep reopening `/orders/7/status` every few seconds.
+`EventSource` also reconnects when the server closes the stream normally. You need a closing event like `done` that calls `close()`. Without it, the browser opens `/orders/7/status` again and again, every few seconds.
 </Aside>
 
-`EventSource` can only send GET and can't add headers of its own. For a stream that needs POST or a token in a header, use `fetch` and a reader like the Node example above.
+`EventSource` can only send GET, and it can't add its own headers. For a stream that needs POST or a token in a header, use `fetch` and a reader like the Node example above.
 
 ## Summary
 
-- A response without `Content-Length` is sent in pieces through `Transfer-Encoding: chunked`, and the client can process it before the response is finished.
-- SSE uses `Content-Type: text/event-stream` with `event:`, `data:`, and `id:` lines, and each event ends with one blank line.
-- From the terminal, use `curl -N`. In Node, read `res.body` piece by piece and keep the leftover of an incomplete event.
-- `EventSource` in the browser reconnects by itself with `Last-Event-ID`, but only for GET with no extra headers. LLM APIs use the same format to stream tokens.
+Without a `Content-Length`, the server sends a response in pieces through `Transfer-Encoding: chunked`, and the client can work with it before it's finished. SSE uses `Content-Type: text/event-stream` with `event:`, `data:`, and `id:` lines, and each event ends with one blank line. LLM APIs use the same format to stream tokens.
+
+From the terminal, use `curl -N`. In Node, read `res.body` piece by piece and keep what's left of an incomplete event. In the browser, `EventSource` reconnects by itself with `Last-Event-ID`, but only for GET and without extra headers.
+
+---
+
+**Reviewer's Note:** The status server keeps sleeping and writing even after the client has gone. In a real project, listen for `req.on('close', ...)` and stop the work, or closed browser tabs will keep using your server.

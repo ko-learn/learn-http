@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-A shop app shows "Failed to load orders", and you need to know who is at fault: the app's request, the user's permissions, or the server itself. The first clue is in the three digits on the first line of the response.
+A traffic light doesn't explain itself, but everyone knows what green, yellow, and red mean. Status codes work the same way. A shop app shows "Failed to load orders", and you need to know what went wrong: the app's request, the user's permissions, or the server itself. You find the first clue in the three digits on the first line of the response.
 
 ## Five classes
 
-The first digit sets the class. `1xx` holds temporary information and you rarely see it directly. `2xx` means success, `3xx` tells the client to go somewhere else, `4xx` marks a mistake on the request side, and `5xx` means the server failed to carry out a request that was actually valid. Node keeps the official name of each code in `STATUS_CODES`:
+The first digit is the class. `1xx` holds temporary information, and you rarely see it directly. `2xx` means success, and `3xx` tells the client to go somewhere else. `4xx` means that there's a mistake in the request, and `5xx` means that the request was fine but the server failed to handle it. Node keeps the official name of each code in `STATUS_CODES`:
 
 ```js
 import { STATUS_CODES } from 'node:http';
@@ -41,11 +41,15 @@ for (const k of code) console.log(k, STATUS_CODES[k]);
 503 Service Unavailable
 ```
 
-A few need more explanation than their names. `201` is used after new data is created, and `204` for success with no body. `304` means the copy in the client's cache is still valid, the topic of the chapter [Caching](../../api/caching/). `401` means the client hasn't proved who it is, while `403` means its identity is clear but access is refused. `409` marks a conflict with the state of the data, for example cancelling an order that has already shipped. `422` is used when the request format is right but its contents break the rules; Node still uses the old name, even though the latest HTTP specification calls it Unprocessable Content. `429` appears when a client sends too many requests. `502` usually comes from a proxy that received a broken answer from the server behind it, and `503` means the service is overloaded or under maintenance.
+A few of them need more explanation than their names give. You use `201` after you create new data, and `204` for success with no body. `304` means that the copy in the client's cache is still good, which is the topic of the chapter [Caching](../../api/caching/).
+
+People often mix up `401` and `403`. `401` means that the client hasn't proved who it is. `403` means that the server knows who it is, but doesn't let it in. `409` marks a conflict with the state of the data, for example when someone cancels an order that has already shipped. `422` is for a request in the right format with contents that break the rules. Node still uses the old name for it, even though the latest HTTP specification calls it Unprocessable Content.
+
+`429` appears when a client sends too many requests. `502` usually comes from a proxy that got a broken answer from the server behind it, and `503` means that the service is overloaded or under maintenance.
 
 ## Checking many paths at once
 
-This server answers each path with a different code, including three paths that move the client to another address:
+This server answers each path with a different code, and three of the paths send the client to another address:
 
 ```js title="server.js"
 import http from 'node:http';
@@ -84,7 +88,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-The option `-w` prints information about the transfer when it finishes, and `%{http_code}` holds the status code. The body of each answer is thrown away into `/dev/null` with `-o`, so the screen only shows the result of `-w`:
+The option `-w` prints information about the transfer when it's done, and `%{http_code}` holds the status code. With `-o`, we throw the body of each answer away into `/dev/null`, so the screen only shows the result of `-w`:
 
 ```bash
 for path in / /products /admin /missing /broken; do
@@ -102,7 +106,7 @@ done
 
 ## Redirects and curl -L
 
-A `3xx` code comes with a `Location` header holding the destination address. curl doesn't follow it unless asked:
+A `3xx` code comes with a `Location` header, which holds the address to go to. curl doesn't follow it unless you ask:
 
 ```bash
 curl -i http://localhost:3000/old-shop
@@ -127,7 +131,7 @@ curl -L http://localhost:3000/old-shop
 Gayo Coffee, Toraja Coffee, Kintamani Coffee
 ```
 
-Why are there two pairs of codes for something similar? `301` and `302` came first, and browsers got used to changing `POST` into `GET` when following them. curl copies that habit. `307` and `308` were made later with a promise that the method and body don't change. The difference shows when an order is sent to the two old addresses:
+Why are there two pairs of codes for something so similar? `301` and `302` came first, and browsers started to change `POST` into `GET` when they followed them. curl does the same. `307` and `308` came later, with a promise that the method and body don't change. You see the difference when you send an order to the two old addresses:
 
 ```bash
 curl -L -d 'product=7' http://localhost:3000/old-checkout
@@ -139,19 +143,18 @@ checkout received GET with body ""
 checkout received POST with body "product=7"
 ```
 
-Through `302`, the body of the order is lost on the way. If an endpoint that accepts `POST` is moved, use `307` for a temporary move or `308` for a permanent one.
+Through `302`, the body of the order gets lost on the way. If you move an endpoint that accepts `POST`, use `307` for a temporary move or `308` for a permanent one.
 
 ## Choosing the right code
 
-When designing an API, ask who needs to act. If the request is wrong, for example broken JSON (`400`) or an order quantity of zero (`422`), the client has to fix it before trying again. If the server failed, the client may try again later without changing anything. An honest code helps everyone: the app can show a fitting message, and monitoring can count errors from the `5xx` numbers.
+When you design an API, ask who needs to act. If the request is wrong, for example broken JSON (`400`) or an order quantity of zero (`422`), the client has to fix it before it tries again. If the server failed, the client may try again later without changing anything. An honest code helps everyone. The app can show the right message, and your monitoring can count errors from the `5xx` numbers.
 
 <Aside type="tip" title="If an AI agent does the work">
-An API written by an agent sometimes answers errors with `200` and a body like `{"error": "..."}`. Find where that error body is built, for example with `grep -rn "error:" .`, and make sure the status on the same line or nearby is `4xx` or `5xx`. If an agent moves an endpoint that accepts `POST`, send `curl -L -d 'product=7'` to its old address. An answer that mentions `GET` or an empty body means the redirect is still `301` or `302`.
+An API that an agent wrote sometimes answers errors with `200` and a body like `{"error": "..."}`. Find where the code builds that body, for example with `grep -rn "error:" .`. Make sure that the status on the same line or nearby is `4xx` or `5xx`. If an agent moves an endpoint that accepts `POST`, send `curl -L -d 'product=7'` to its old address. If the answer mentions `GET` or an empty body, the redirect is still `301` or `302`.
 </Aside>
 
 ## Summary
 
-- The first digit of a status code shows its class: `2xx` success, `3xx` moved, `4xx` wrong request, `5xx` server failure.
-- `401` means not authenticated, `403` means not allowed, and `422` means the format is right but the contents are rejected.
-- A redirect carries a `Location` header. curl only follows it with `-L`, and only `307` or `308` guarantee that `POST` stays `POST`.
-- `-w '%{http_code}\n'` shows only the status code, good for checking many paths in a script.
+The first digit of a status code shows its class: `2xx` is success, `3xx` means moved, `4xx` is a wrong request, and `5xx` is a server failure. `401` means not authenticated, `403` means not allowed, and `422` means that the format is right but the server rejects the contents.
+
+A redirect carries a `Location` header. curl only follows it with `-L`, and only `307` or `308` guarantee that `POST` stays `POST`. With `-w '%{http_code}\n'`, curl shows only the status code, which is handy when a script checks many paths.

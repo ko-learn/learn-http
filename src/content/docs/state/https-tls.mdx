@@ -7,19 +7,19 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-On cafe Wi-Fi, a login request to an online shop passes through a router and a network that belong to someone else. If it is still plain HTTP, the password in the request body can be read, and even changed, by anyone on that path.
+Imagine that you shout your password across a cafe. That's what plain HTTP does. On cafe Wi-Fi, a login request to an online shop goes through a router and a network that belong to someone else. If it's still plain HTTP, anyone on that path can read the password in the request body, and can even change it.
 
 ## What TLS adds
 
-HTTPS is really ordinary HTTP running inside a TLS connection, usually on port 443. TLS adds three guarantees around that request and response:
+HTTPS is really just ordinary HTTP inside a TLS connection, usually on port 443. TLS gives three guarantees for the request and the response:
 
 - Encryption: anyone in the middle only sees random data.
-- Integrity: data that is changed along the way is noticed at once, and the connection is cut.
+- Integrity: if someone changes the data on the way, the other side notices at once and closes the connection.
 - Server authentication: through a certificate, the client can confirm that whoever answers really owns that domain.
 
-From the outside, what is still visible is only the IP address and usually the domain name. The path, query string, headers, cookies, and body are all encrypted.
+From the outside, people can only see the IP address and usually the domain name. The path, query string, headers, cookies, and body are all encrypted.
 
-After the TCP connection is made, the client and server do a TLS handshake, as in the picture below.
+After the TCP connection is open, the client and server do a TLS handshake, as in the picture below.
 
 ![TLS](../../../assets/diagrams/tls-handshake.svg)
 
@@ -27,16 +27,16 @@ Image: [Fleshgrinder](https://commons.wikimedia.org/wiki/File:Full_TLS_1.3_Hands
 
 ## Certificates and CAs
 
-A certificate holds a domain name, the server's public key, a validity period, and the signature of its issuer, the certificate authority (CA). Browsers and operating systems ship a list of trusted CAs. A certificate signed by one of them, directly or through an intermediate CA, is accepted as long as the domain name matches and it hasn't expired.
+A certificate holds a domain name, the public key of the server, a validity period, and the signature of whoever issued it, the certificate authority (CA). Browsers and operating systems come with a list of CAs that they trust. If one of them signed the certificate, directly or through an intermediate CA, the client accepts it. The domain name must also match, and the certificate must not have expired.
 
-For practice, you can make a self-signed certificate. The command below makes a private key `key.pem` (with no password, because of `-nodes`) and a certificate `cert.pem` for `localhost` that is valid for 30 days.
+For practice, you can make a self-signed certificate. The command below makes a private key `key.pem` (with no password, because of `-nodes`) and a certificate `cert.pem` for `localhost` that's valid for 30 days.
 
 ```bash
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
   -keyout key.pem -out cert.pem -days 30 -subj "/CN=localhost"
 ```
 
-The contents of the certificate can be peeked at with `openssl x509`:
+To see what's in the certificate, use `openssl x509`:
 
 ```bash
 openssl x509 -in cert.pem -noout -subject -issuer
@@ -47,11 +47,11 @@ subject=CN=localhost
 issuer=CN=localhost
 ```
 
-The subject and issuer are both `CN=localhost`. No CA vouches for this certificate, so a client has no reason to trust it.
+The subject and the issuer are both `CN=localhost`. No CA stands behind this certificate, so a client has no reason to trust it.
 
 ## An HTTPS server in Node
 
-The module `node:https` is used the same way as `node:http`, with just a key and certificate added:
+You use the module `node:https` the same way as `node:http`. You only add a key and a certificate:
 
 ```js title="server.js"
 import { createServer } from 'node:https';
@@ -81,7 +81,7 @@ exit code: 60
 Hello from the HTTPS server
 ```
 
-Exit code 60 means the server's certificate failed verification. The full message, which is thrown away here through `2>/dev/null`, differs depending on the TLS library your curl uses.
+Exit code 60 means that the check of the server's certificate failed. We throw the full message away here with `2>/dev/null`, because it depends on the TLS library in your curl.
 
 Node has the same rule. The program below calls that server with `fetch`:
 
@@ -94,7 +94,7 @@ try {
 }
 ```
 
-Run it once normally, then once more with the environment variable `NODE_EXTRA_CA_CERTS`, which adds a certificate to Node's list of trusted CAs:
+Run it once as usual. Then run it again with the environment variable `NODE_EXTRA_CA_CERTS`, which adds a certificate to the CAs that Node trusts:
 
 ```bash
 node client.js
@@ -106,7 +106,7 @@ failed: DEPTH_ZERO_SELF_SIGNED_CERT
 200 Hello from the HTTPS server
 ```
 
-`DEPTH_ZERO_SELF_SIGNED_CERT` means the first certificate in the chain (depth 0) is signed by itself and isn't in the trusted list.
+`DEPTH_ZERO_SELF_SIGNED_CERT` means that the first certificate in the chain (depth 0) signed itself and isn't in the trusted list.
 
 ## Don't get used to -k
 
@@ -120,28 +120,27 @@ curl -k https://localhost:3443/
 Hello from the HTTPS server
 ```
 
-The result comes out, but the check that was skipped is the only proof that you are talking to the right server. A fake server on that cafe network, with a certificate it made itself, would be accepted too. The data is still encrypted, you just don't know who you are sending it to. In Node, the equivalents are `NODE_TLS_REJECT_UNAUTHORIZED=0` or the option `rejectUnauthorized: false`.
+You get the result, but you skipped the only proof that you're talking to the right server. A fake server on that cafe network, with a certificate it made itself, would work too. The data is still encrypted, but you don't know who you're sending it to. In Node, `NODE_TLS_REJECT_UNAUTHORIZED=0` or the option `rejectUnauthorized: false` do the same thing.
 
 ## In production
 
-For a real domain, a free certificate can be had from Let's Encrypt. Its lifetime is short, so renewal is automated through a program like certbot or a built-in feature of a reverse proxy. Once HTTPS works, the server redirects every `http://` request to `https://` and sends this header on every response:
+For a real domain, you can get a free certificate from Let's Encrypt. It doesn't live long, so let a program like certbot or a built-in feature of your reverse proxy renew it automatically. Once HTTPS works, the server redirects every `http://` request to `https://` and sends this header on every response:
 
 ```http title="Response"
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
-This HSTS header tells the browser to use HTTPS for that domain, including its subdomains, for the next year, even when the user types `http://`. Don't send it from a practice server on `localhost`, because the browser may then force HTTPS on every localhost port.
+This HSTS header tells the browser to use HTTPS for that domain and its subdomains for the next year, even when the user types `http://`. Don't send it from a practice server on `localhost`, because the browser may then force HTTPS on every localhost port.
 
 <Aside type="tip" title="If an AI agent does the work">
-An agent that runs into a certificate error tends to switch the check off, and sometimes commits a practice key too. These two commands catch both:
+When an agent runs into a certificate error, it tends to switch the check off. Sometimes it commits a practice key too. These two commands catch both:
 
-- `grep -rnE -- "--insecure|curl -k|rejectUnauthorized: false|NODE_TLS_REJECT_UNAUTHORIZED" .` must be empty, except in a test script that is there on purpose.
-- `git ls-files '*.pem' '*.key'` must be empty. A committed private key means anyone who can read the repository can pose as your server.
+- `grep -rnE -- "--insecure|curl -k|rejectUnauthorized: false|NODE_TLS_REJECT_UNAUTHORIZED" .` must be empty, except in a test script that has it on purpose.
+- `git ls-files '*.pem' '*.key'` must be empty. If a private key is in a commit, anyone who can read the repository can pretend to be your server.
 </Aside>
 
 ## Summary
 
-- TLS adds encryption, integrity, and proof of the server's identity, while the HTTP inside stays the same.
-- A certificate is trusted if it is signed by a CA the client knows, matches the domain, and is still valid. Self-signed is only fit for practice.
-- For a certificate you made yourself, use `--cacert` or `NODE_EXTRA_CA_CERTS`, not `-k` or `NODE_TLS_REJECT_UNAUTHORIZED=0`.
-- In production, use a CA certificate that renews itself, redirect HTTP to HTTPS, and send HSTS.
+TLS adds encryption, integrity, and proof that the server is the right one, and the HTTP inside stays the same. A client trusts a certificate if a CA it knows signed it, if it matches the domain, and if it's still valid. Only use self-signed certificates for practice, and then with `--cacert` or `NODE_EXTRA_CA_CERTS`, not with `-k` or `NODE_TLS_REJECT_UNAUTHORIZED=0`.
+
+In production, use a CA certificate that renews itself, redirect HTTP to HTTPS, and send HSTS.

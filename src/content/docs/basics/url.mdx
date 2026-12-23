@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-A product link that a buyer shares in a chat can be as long as `https://shop.example:8443/products/7?color=black&size=42#reviews`. Each piece has its own job, and one of them never even reaches the server.
+A postal address goes from the country to the city, the street, and the door. A URL works the same way. A product link that a buyer shares in a chat can be as long as `https://shop.example:8443/products/7?color=black&size=42#reviews`. Each piece has its own job, and one of them never even reaches the server.
 
 ## The parts of a URL
 
-In Node, a URL is taken apart with the `URL` class, which is also available in the browser:
+In Node, you take a URL apart with the `URL` class. Browsers have the same class:
 
 ```js
 const url = new URL('https://shop.example:8443/products/7?color=black&size=42#reviews');
@@ -35,9 +35,9 @@ hash    : #reviews
 origin  : https://shop.example:8443
 ```
 
-The scheme `https` sets the protocol and also its default port, and Node calls it `protocol`, with the colon. The host `shop.example` points to the server, the port `8443` is the door being used on that server, and the path `/products/7` names the resource that is asked for. The query string starts at `?` and holds `name=value` pairs separated by `&`. The part after `#` is called the fragment. The combination of scheme, host, and port is called the origin, a term that matters later in the chapter [CORS](../../state/cors/).
+The scheme `https` sets the protocol and also its default port. Node calls it `protocol` and keeps the colon. The host `shop.example` points to the server, the port `8443` is the door on that server, and the path `/products/7` names the resource that you want. The query string starts at `?` and holds `name=value` pairs with `&` between them. The part after `#` is called the fragment. The scheme, host, and port together are called the origin. You'll need that word later in the chapter [CORS](../../state/cors/).
 
-If the port equals the scheme's default port (80 for `http`, 443 for `https`), the URL drops it:
+If the port is the default port of the scheme (80 for `http`, 443 for `https`), the URL leaves it out:
 
 ```js
 console.log(new URL('https://shop.example:443/products').href);
@@ -53,11 +53,11 @@ http://shop.example/
 https://shop.example/Products
 ```
 
-The last line shows something else: host names are not case sensitive, so Node normalizes them, while the path is left as it is because a server may tell `/Products` and `/products` apart.
+The last line shows something else. Host names don't care about capital letters, so Node makes them lowercase. It leaves the path alone, because for a server `/Products` and `/products` may be two different things.
 
 ## The query string and searchParams
 
-Reading a query string by chopping up a string is easy to get wrong. Use `url.searchParams`:
+If you read a query string by cutting up the text yourself, it's easy to make a mistake. Use `url.searchParams`:
 
 ```js
 const url = new URL('https://shop.example/products?color=black&color=white&size=42');
@@ -79,11 +79,11 @@ null true
 https://shop.example/products?color=black&color=white&size=43&sort=cheapest+price
 ```
 
-Values are always strings, so `42` has to be turned into a number by you. If one name appears twice, `get` takes the first and `getAll` takes all of them. A name that doesn't exist gives `null`. When it is written back, the space in `price lowest` becomes `+`.
+Values are always strings, so you have to turn `42` into a number yourself. If one name appears twice, `get` takes the first value and `getAll` takes all of them. A name that doesn't exist gives `null`. When the query is written back, the space in `cheapest price` becomes `+`.
 
 ## Percent-encoding
 
-A URL may only hold some ASCII characters. Other characters, and characters with a special meaning like `&` or `#`, are written as `%` followed by the hexadecimal code of each byte. Problems appear when a search value is glued straight into a URL:
+A URL may only hold some ASCII characters. You write other characters, and characters with a special meaning like `&` or `#`, as `%` followed by the hexadecimal code of each byte. You get into trouble when you put a search value straight into a URL:
 
 ```js
 const word = 'bread & jam';
@@ -104,7 +104,7 @@ https://shop.example/search?q=bread%20%26%20jam
 "bread & jam"
 ```
 
-In the first version, `new URL` does turn the space into `%20`, but `&` is left alone and treated as a parameter separator. As a result `q` only holds `"bread "`, and the rest becomes a new parameter. `encodeURIComponent` also turns `&` into `%26`, so the value arrives whole. `searchParams.set` encodes values automatically, with `+` for a space.
+In the first version, `new URL` does turn the space into `%20`, but it leaves `&` alone and treats it as the sign between two parameters. So `q` only holds `"bread "`, and the rest becomes a new parameter. `encodeURIComponent` also turns `&` into `%26`, so the whole value arrives. `searchParams.set` encodes values automatically, with `+` for a space.
 
 ## The fragment stays in the browser
 
@@ -139,15 +139,15 @@ req.url: /search?q=bread%20%26%20jam
 query  : {"q":"bread & jam"}
 ```
 
-`#star-5` disappears on the server side. The fragment is only used by the browser, for example to scroll the page to the element with the same id, so neither curl nor the browser sends it. The second request also shows that `req.url` is still in percent-encoded form, and `new URL(req.url, ...)` is what parses it.
+`#star-5` is gone on the server side. Only the browser uses the fragment, for example to scroll the page to the element with the same id, so neither curl nor the browser sends it. The second request also shows that `req.url` is still percent-encoded. `new URL(req.url, ...)` is what decodes it.
 
 <Aside type="caution">
-Always quote URLs that contain `?` or `&` in the terminal. Without quotes, bash reads `&` as a command to run curl in the background and cuts the URL short, while zsh on macOS rejects `?` with the message `no matches found`.
+Always put quotes around URLs with `?` or `&` in the terminal. Without quotes, bash reads `&` as an order to run curl in the background and cuts the URL short. On macOS, zsh refuses the `?` with the message `no matches found`.
 </Aside>
 
 ## Relative URLs
 
-Links in an HTML page are often written relative, for example with the destination just `reviews`, and the browser builds the full address from the URL of the page that is open:
+Links in an HTML page are often relative, for example just `reviews`. The browser then builds the full address from the URL of the open page:
 
 ```js
 const page = 'https://shop.example/products/7';
@@ -168,12 +168,10 @@ reviews                https://shop.example/products/reviews
 https://shop.example/products/7/reviews
 ```
 
-What often surprises people is in the first line: `reviews` replaces the last segment `7`, so the result is `/products/reviews`. If the page URL ends with `/`, as in the last line, `reviews` is added after `7`.
+The first line often surprises people: `reviews` replaces the last segment `7`, so the result is `/products/reviews`. If the page URL ends with `/`, as in the last line, `reviews` comes after `7`.
 
 ## Summary
 
-- A URL is made of a scheme, host, port, path, query string, and fragment. Ports 80 and 443 aren't written when they match the scheme.
-- `searchParams` reads and writes the query string correctly, including names that appear several times.
-- A value with a space, `&`, or `#` has to be encoded, for example with `encodeURIComponent`.
-- The fragment is never sent to the server, and `req.url` in Node is still in percent-encoded form.
-- A relative URL is resolved against the page URL, and whether it ends with `/` changes the result.
+A URL has a scheme, host, port, path, query string, and fragment. You don't see ports 80 and 443 when they match the scheme. `searchParams` reads and writes the query string correctly, even when a name appears several times. If a value has a space, `&`, or `#` in it, encode it, for example with `encodeURIComponent`.
+
+The browser never sends the fragment to the server, and `req.url` in Node is still percent-encoded. A relative URL starts from the page URL, and the result depends on whether that URL ends with `/`.

@@ -5,11 +5,11 @@ sidebar:
   order: 1
 ---
 
-A request to `/products/7` from the shop app carries more than just an address: which program sent it, which format it expects, and sometimes a login token. All that information rides on headers.
+On a parcel, the label tells you who sent it, how to handle it, and where it should go. The box itself holds the goods. In HTTP, headers are the label. A request to `/products/7` from the shop app carries more than an address. It says which program sent it, which format it expects, and sometimes it includes a login token. All of that travels in headers.
 
 ## Format and case
 
-Each header is written on one line in the form `Name: value`. Header names are not case sensitive, so `Accept`, `accept`, and `ACCEPT` count as the same. The server below shows two sides: the headers exactly as they were sent (`req.rawHeaders`) and the headers after Node has processed them (`req.headers`). The path `/products/7` is used later to look at response headers.
+Each header is one line in the form `Name: value`. Capital letters in the name don't matter, so `Accept`, `accept`, and `ACCEPT` are the same. The server below shows you two sides: the headers exactly as the client sent them (`req.rawHeaders`), and the headers after Node has processed them (`req.headers`). We use the path `/products/7` later to look at response headers.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -45,7 +45,7 @@ server.listen(3000, () => console.log('Server running at http://localhost:3000')
 Server running at http://localhost:3000
 ```
 
-The option `-H` adds a header to the request. If the name is the same as one of curl's default headers, the default is replaced:
+The option `-H` adds a header to the request. If curl already has a default header with that name, your value replaces it:
 
 ```bash
 curl -H 'Shop-Branch: Bandung' -H 'ACCEPT: text/plain' http://localhost:3000/check
@@ -64,7 +64,7 @@ Read by Node:
   accept = text/plain
 ```
 
-In `req.headers`, every name has become lowercase. Server code only needs to read `req.headers['shop-branch']` without worrying about how the client wrote it.
+In `req.headers`, every name is now lowercase. Your server code only needs to read `req.headers['shop-branch']`, and it doesn't matter how the client wrote it.
 
 ## Commonly used headers
 
@@ -81,7 +81,7 @@ In `req.headers`, every name has become lowercase. Server code only needs to rea
 | `Location` | server | the destination of a redirect or of newly created data |
 | `Set-Cookie` | server | a cookie the client should store |
 
-The response for product number 7 contains several of them:
+The response for product number 7 has several of them:
 
 ```bash
 curl -i http://localhost:3000/products/7
@@ -101,11 +101,11 @@ Keep-Alive: timeout=5
 {"id":7,"name":"Gayo Coffee 250 g","price":85000}
 ```
 
-`Cache-Control: max-age=60` lets the client reuse this response for 60 seconds without asking again. The two cookies are sent through two separate `Set-Cookie` lines, and the reason is covered in the last section.
+With `Cache-Control: max-age=60`, the client may use this response again for 60 seconds without asking. The server sends the two cookies in two separate `Set-Cookie` lines. The last section explains why.
 
 ## Custom headers
 
-You are free to add headers of your own, like `Shop-Branch` above. In the past, non-standard headers were commonly given an `X-` prefix, and the rest are still often seen: `X-Forwarded-For` from a proxy or `X-Request-Id` for tracing a request. Since 2012, RFC 6648 has advised that new headers no longer use that prefix. The problem is that a header that already became popular is hard to rename when it gets standardized. `X-Forwarded-For`, for example, has an official version called `Forwarded`, but the old one is still used more. Just pick a clear name without `X-`.
+You're free to add your own headers, like `Shop-Branch` above. In the past, people gave non-standard headers an `X-` prefix, and you still often see them: `X-Forwarded-For` from a proxy, or `X-Request-Id` for tracing a request. Since 2012, RFC 6648 has advised not to use that prefix for new headers. The problem is that once a header is popular, it's hard to rename it when it becomes a standard. `X-Forwarded-For`, for example, has an official version called `Forwarded`, but people still use the old one more. Just pick a clear name without `X-`.
 
 ## Headers that appear more than once
 
@@ -134,13 +134,12 @@ Read by Node:
   user-agent = cashier-1
 ```
 
-Node joins two `Accept` headers with a comma and two `Cookie` headers with a semicolon. For a header that only makes sense with one value, like `User-Agent`, `Host`, or `Content-Type`, Node keeps the first and drops the rest. If you need all the values separately, use `req.headersDistinct`.
+Node joins the two `Accept` headers with a comma, and the two `Cookie` headers with a semicolon. Some headers only make sense with one value, like `User-Agent`, `Host`, or `Content-Type`. For those, Node keeps the first one and drops the rest. If you need all the values separately, use `req.headersDistinct`.
 
-`Set-Cookie` has its own rule. Its value can contain a comma, for example in the attribute `Expires=Wed, 09 Dec 2026 10:00:00 GMT`, so several cookies can't be joined into one line. That is why the server sends them line by line, and Node gives an array for this header.
+`Set-Cookie` has its own rule. Its value can contain a comma, for example in the attribute `Expires=Wed, 09 Dec 2026 10:00:00 GMT`, so you can't join several cookies into one line. That's why the server sends them line by line, and why Node gives you an array for this header.
 
 ## Summary
 
-- A header has the form `Name: value`, its name is not case sensitive, and Node stores it in lowercase in `req.headers`.
-- The request headers used most: `Host`, `User-Agent`, `Accept`, `Authorization`, `Cookie`, and `Content-Type`. In a response: `Content-Type`, `Content-Length`, `Cache-Control`, `Location`, and `Set-Cookie`.
-- `curl -H` adds or replaces a header. Give a custom header a clear name without the `X-` prefix.
-- Twin headers are joined with a comma (a semicolon for `Cookie`), except `Set-Cookie`, which is always sent line by line.
+A header has the form `Name: value`. Capital letters in the name don't matter, and Node stores it in lowercase in `req.headers`. In requests, you'll mostly see `Host`, `User-Agent`, `Accept`, `Authorization`, `Cookie`, and `Content-Type`. In responses, look for `Content-Type`, `Content-Length`, `Cache-Control`, `Location`, and `Set-Cookie`.
+
+`curl -H` adds or replaces a header. Give your own headers a clear name without the `X-` prefix. Node joins twin headers with a comma (a semicolon for `Cookie`), except for `Set-Cookie`, which always goes line by line.

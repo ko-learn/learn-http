@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Every chapter on this site uses two tools: curl to send requests from the terminal, and Node.js to run a small server that answers them. If both are already installed, setup takes a few minutes.
+To learn how a phone call works, you need two phones. Here you need two tools: curl to send requests from the terminal, and Node.js to run a small server that answers them. Every chapter on this site uses both. If you already have them, the setup takes a few minutes.
 
 ## Check what is installed
 
@@ -16,7 +16,7 @@ curl --version
 node --version
 ```
 
-This is the result in Git Bash on Windows. The version numbers on your computer will almost certainly differ. What matters is that both commands are recognized and Node.js is at least version 22. For curl, version 7.84 or higher is the most comfortable, because some examples use the options `--json` (since 7.82) and `-w '%header{...}'` (since 7.84). Ubuntu 22.04 still ships curl 7.81, so there those two examples need the workaround mentioned in their chapters.
+This is the result in Git Bash on Windows. The version numbers on your computer will almost certainly be different. What matters is that both commands work and that Node.js is at least version 22. For curl, version 7.84 or higher is the easiest, because some examples use the options `--json` (since 7.82) and `-w '%header{...}'` (since 7.84). Ubuntu 22.04 still comes with curl 7.81, so there you need a workaround for those two. Their chapters show it.
 
 ```text
 curl 8.7.1 (x86_64-w64-mingw32) libcurl/8.7.1 Schannel zlib/1.3.1 brotli/1.1.0 zstd/1.5.6 libidn2/2.3.7 libpsl/0.21.5 libssh2/1.11.0
@@ -28,34 +28,34 @@ v24.18.0
 
 ## Installing curl and Node.js
 
-macOS already ships with curl, so only Node.js is left. With Homebrew:
+macOS already comes with curl, so you only need Node.js. With Homebrew:
 
 ```bash title="macOS"
 brew install node
 ```
 
-On Ubuntu or Debian, curl is installed through apt. Node.js in its default repository is usually an old version (Ubuntu 24.04, for example, still ships Node.js 18), so install Node.js with the instructions on [the official download page](https://nodejs.org/en/download).
+On Ubuntu or Debian, you install curl through apt. The Node.js in its default repository is usually an old version (Ubuntu 24.04, for example, still has Node.js 18). So install Node.js with the instructions on [the official download page](https://nodejs.org/en/download).
 
 ```bash title="Ubuntu or Debian"
 sudo apt update
 sudo apt install -y curl
 ```
 
-Windows 10 and 11 already ship `curl.exe`. Node.js can be installed from the installer on the download page above, or through winget:
+Windows 10 and 11 already come with `curl.exe`. For Node.js, use the installer on the download page above, or winget:
 
 ```powershell title="Windows"
 winget install OpenJS.NodeJS.LTS
 ```
 
-The commands on this site are written for bash, so on Windows run them from Git Bash (installed with Git for Windows) or WSL.
+The commands on this site are written for bash. On Windows, run them from Git Bash (it comes with Git for Windows) or WSL.
 
 <Aside type="caution">
-In Windows PowerShell 5.1, `curl` turns out to be an alias for `Invoke-WebRequest`, so options like `-i` and `-d` are rejected or mean something else. If you have to use PowerShell, type `curl.exe`.
+In Windows PowerShell 5.1, `curl` is really an alias for `Invoke-WebRequest`. So options like `-i` and `-d` give an error or mean something else. If you have to use PowerShell, type `curl.exe`.
 </Aside>
 
 ## The first server
 
-Make a practice folder, for example `learn-http`, then open two terminals in that folder. The first terminal runs the server, and the second sends requests. Start with the following `package.json`, so Node treats every `.js` file in this folder as an ES module and the `import` lines in the later examples work right away:
+Make a practice folder, for example `learn-http`, then open two terminals in that folder. The first terminal runs the server, and the second one sends requests. Start with the following `package.json`. It tells Node to treat every `.js` file in this folder as an ES module, so the `import` lines in the later examples work right away:
 
 ```json title="package.json"
 {
@@ -63,7 +63,7 @@ Make a practice folder, for example `learn-http`, then open two terminals in tha
 }
 ```
 
-Then the server. Run it with `node server.js` in the first terminal. Once the line below this code appears, the server is ready, and that terminal stays tied up as long as the server is alive.
+Now the server. Run it with `node server.js` in the first terminal. When you see the line below this code, the server is ready. You can't type other commands in that terminal as long as the server runs.
 
 ```js title="server.js"
 import http from 'node:http';
@@ -92,9 +92,9 @@ curl http://localhost:3000/
 Hello from the coffee shop!
 ```
 
-This server answers every path with the same sentence, so `curl http://localhost:3000/products` also gives that greeting.
+This server answers every path with the same sentence, so `curl http://localhost:3000/products` gives you that greeting too.
 
-To stop the server, press Ctrl+C in the first terminal. A request sent afterward finds nobody there, the same as a request to a port that is simply empty:
+To stop the server, press Ctrl+C in the first terminal. If you send a request after that, nobody is there to answer. It's the same as a request to a port that nothing uses:
 
 ```bash
 curl http://localhost:3001/
@@ -104,11 +104,11 @@ curl http://localhost:3001/
 curl: (7) Failed to connect to localhost port 3001 after 0 ms: Couldn't connect to server
 ```
 
-The millisecond numbers and the wording may differ a little in other curl versions, but the code `(7)` usually means no program is waiting on that port.
+The milliseconds and the wording may be a little different in other curl versions, but the code `(7)` usually means that no program is waiting on that port.
 
 ## A port that is still in use
 
-One port can only be used by one program. Start the server again in the first terminal, then try `node server.js` once more in the second terminal. Node stops with a fairly long stack trace, and the important line can be filtered with grep:
+Only one program can use a port at a time. Start the server again in the first terminal, then try `node server.js` once more in the second terminal. Node stops with a fairly long stack trace, and you can filter the important line with grep:
 
 ```bash
 node server.js 2>&1 | grep EADDRINUSE
@@ -119,7 +119,7 @@ Error: listen EADDRINUSE: address already in use :::3000
   code: 'EADDRINUSE',
 ```
 
-`:::3000` means all addresses (`::`) on port 3000. This usually happens because an old server is still running in a forgotten tab. Stop that server with Ctrl+C, or find the process by its port number and kill it:
+`:::3000` means all addresses (`::`) on port 3000. This usually happens because an old server is still running in a tab that you forgot about. Stop that server with Ctrl+C, or find the process by its port number and kill it:
 
 ```bash title="Linux or macOS"
 lsof -i :3000
@@ -131,15 +131,14 @@ netstat -ano | findstr :3000
 taskkill /PID 12345 /F
 ```
 
-Replace `12345` with the PID from the `PID` column of the `lsof` output, or from the last column of the `netstat` output. The other option is to change `3000` in `server.js` to another port that is free.
+Replace `12345` with the PID from the `PID` column of the `lsof` output, or from the last column of the `netstat` output. You can also change `3000` in `server.js` to another port that's free.
 
 ## DevTools as a second window
 
-A browser can also show the requests it sends. Open `http://localhost:3000/` in the browser, open DevTools (F12, or Cmd+Option+I on macOS), then pick the Network tab and reload the page. Click the request row, and the Headers part shows the headers the browser sent along with the reply headers from the server. It is the same data you will read through curl later, just seen from the browser's side.
+A browser can show you the requests it sends too. Open `http://localhost:3000/` in the browser, open DevTools (F12, or Cmd+Option+I on macOS), then pick the Network tab and reload the page. Click the row of the request. The Headers part shows the headers that the browser sent, together with the reply headers from the server. It's the same data that you'll read through curl later, only from the browser's side.
 
 ## Summary
 
-- `curl --version` (preferably 7.84 or higher) and `node --version` (at least 22) must work. On Windows, use Git Bash or WSL.
-- The server holds the first terminal, requests are sent from the second terminal, and Ctrl+C stops the server.
-- `EADDRINUSE` means the port is still held by another program. Stop that program or move to another port.
-- The Network tab in DevTools shows the same requests and responses from the browser's side.
+Both `curl --version` (preferably 7.84 or higher) and `node --version` (at least 22) must work. On Windows, use Git Bash or WSL. The server needs the first terminal, you send requests from the second one, and Ctrl+C stops the server.
+
+`EADDRINUSE` means that another program still uses the port, so stop that program or pick another port. The Network tab in DevTools shows you the same requests and responses from the browser's side.

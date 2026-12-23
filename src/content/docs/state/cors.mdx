@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-The shop page at `http://localhost:3000` calls the API at `http://localhost:3001`. The same request succeeds through curl, but in the browser it fails with an error in the console that mentions the CORS policy.
+Imagine that a stranger calls your bank and pretends to speak for you. The bank would be right to check who's calling. A browser does something similar for its user. The shop page at `http://localhost:3000` calls the API at `http://localhost:3001`. The same request works through curl, but in the browser it fails, and the console shows an error about the CORS policy.
 
 ## Origin and the same-origin policy
 
-An origin has three parts of a URL: the scheme, the host, and the port. Two URLs count as one origin if all three are exactly the same. The program below compares several addresses with the origin of the shop page:
+An origin has three parts of a URL: the scheme, the host, and the port. Two URLs have the same origin only if all three are exactly the same. The program below compares several addresses with the origin of the shop page:
 
 ```js
 const page = new URL('http://localhost:3000/cart');
@@ -34,9 +34,9 @@ https://localhost:3000   different
 http://127.0.0.1:3000    different
 ```
 
-`localhost` and `127.0.0.1` point to the same machine, but still count as different origins because the host is written differently.
+`localhost` and `127.0.0.1` point to the same machine. They're still different origins, because the host is written differently.
 
-Browsers apply the same-origin policy: JavaScript on a page from one origin may not read responses from another origin, unless the destination server allows it through CORS (Cross-Origin Resource Sharing) headers. This rule lives in the browser. The server blocks nothing, and curl doesn't care about origins at all.
+Browsers follow the same-origin policy. JavaScript on a page from one origin may not read responses from another origin, unless the other server allows it through CORS (Cross-Origin Resource Sharing) headers. This rule is in the browser. The server blocks nothing, and curl doesn't care about origins at all.
 
 ## Access-Control-Allow-Origin
 
@@ -76,7 +76,7 @@ createServer((req, res) => {
 API running at http://localhost:3001
 ```
 
-Browsers always attach an `Origin` header to cross-origin requests made through `fetch`. With curl, you imitate it through `-H`:
+When `fetch` makes a request to another origin, the browser always adds an `Origin` header. With curl, you can do the same through `-H`:
 
 ```bash
 curl -i -H 'Origin: http://localhost:3000' http://localhost:3001/products/7
@@ -114,11 +114,11 @@ Content-Length: 46
 {"id":7,"name":"Gayo Coffee 250 g","stock":12}
 ```
 
-The `Access-Control-Allow-Origin` header is missing, but the data is still sent. A browser that receives this response will hide it from the JavaScript on the `fake-shop.test` page, while curl, a Python script, or another server can still read it. The same-origin policy protects browser users from other sites that want to read their data by riding on their cookies, and CORS only sets the exceptions. Neither blocks clients other than browsers, so your API still needs [authentication](../authentication/).
+The `Access-Control-Allow-Origin` header is missing, but the server still sends the data. A browser that gets this response hides it from the JavaScript on the `fake-shop.test` page. But curl, a Python script, or another server can still read it. The same-origin policy protects people who use a browser. It stops other sites from reading their data with the help of their cookies, and CORS only sets the exceptions. Neither of them blocks clients other than browsers, so your API still needs [authentication](../authentication/).
 
 ## Preflight
 
-A simple request, which is a GET, HEAD, or POST that only uses basic headers like `Accept` and a `Content-Type` of a form or `text/plain`, is sent by the browser right away. Other requests, for example PATCH, DELETE, a JSON body, or an `Authorization` header, are preceded by an `OPTIONS` request called a preflight. The code on this shop page is an example:
+The browser sends a simple request right away. That's a GET, HEAD, or POST with only basic headers like `Accept` and a `Content-Type` of a form or `text/plain`. For other requests, such as PATCH, DELETE, a JSON body, or an `Authorization` header, it sends an `OPTIONS` request first. That's called a preflight. The code on this shop page is an example:
 
 ```js title="Browser"
 await fetch('http://localhost:3001/products/7', {
@@ -129,7 +129,7 @@ await fetch('http://localhost:3001/products/7', {
 });
 ```
 
-Before that PATCH goes out, the browser sends a preflight that you can imitate like this:
+Before the PATCH goes out, the browser sends a preflight. You can send the same one yourself:
 
 ```bash
 curl -i -X OPTIONS \
@@ -152,22 +152,21 @@ Connection: keep-alive
 Keep-Alive: timeout=5
 ```
 
-The browser only sends the real PATCH if the requested method and headers are in `Access-Control-Allow-Methods` and `Access-Control-Allow-Headers`. `Access-Control-Max-Age: 600` lets the browser keep this preflight result for 600 seconds, so a similar request to the same URL doesn't need an `OPTIONS` before it again.
+The browser only sends the real PATCH if the method and headers are in `Access-Control-Allow-Methods` and `Access-Control-Allow-Headers`. With `Access-Control-Max-Age: 600`, the browser may keep the result of this preflight for 600 seconds. So a similar request to the same URL doesn't need an `OPTIONS` before it again.
 
 <Aside type="caution">
-The option `credentials: 'include'` above tells the browser to send cookies too. The response may only be read if the server answers `Access-Control-Allow-Credentials: true` and `Access-Control-Allow-Origin` holds the exact origin, not `*`. The combination of `*` with credentials is always rejected by browsers.
+The option `credentials: 'include'` above tells the browser to send cookies too. The page may only read the response if the server answers `Access-Control-Allow-Credentials: true` and `Access-Control-Allow-Origin` holds the exact origin, not `*`. Browsers always reject `*` together with credentials.
 </Aside>
 
 <Aside type="tip" title="If an AI agent does the work">
-An agent asked to fix a CORS error often adds `Access-Control-Allow-Origin: *` on every route, or copies the value of the `Origin` header back as it is. Check the result:
+If you ask an agent to fix a CORS error, it often adds `Access-Control-Allow-Origin: *` on every route, or it copies the value of the `Origin` header straight back. Check the result:
 
-- Run `curl -si -H 'Origin: http://foreign-site.test' http://localhost:3001/products/7 | grep -i access-control`. If the API uses cookies, the output must be empty. A foreign origin that is reflected back with `Access-Control-Allow-Credentials: true` means any site can read your users' data.
-- Search `grep -rn "Access-Control-Allow-Origin" .` and make sure the value is taken from a list of origins that really need access, for example your own frontend.
+- Run `curl -si -H 'Origin: http://foreign-site.test' http://localhost:3001/products/7 | grep -i access-control`. If the API uses cookies, the output must be empty. If the server sends the foreign origin back together with `Access-Control-Allow-Credentials: true`, any site can read your users' data.
+- Search with `grep -rn "Access-Control-Allow-Origin" .` and make sure that the value comes from a list of origins that really need access, for example your own frontend.
 </Aside>
 
 ## Summary
 
-- An origin is made of a scheme, host, and port. If any one of them differs, the origin is different.
-- The same-origin policy is enforced by the browser, so curl and other servers aren't affected, and CORS can't replace authentication.
-- A server grants permission through `Access-Control-Allow-Origin`, with `-Methods`, `-Headers`, and `Access-Control-Max-Age` added to answer an `OPTIONS` preflight.
-- A request with cookies needs `Access-Control-Allow-Credentials: true` and an exactly written origin, and can't use `*`.
+An origin is a scheme, a host, and a port. If any one of them is different, the origin is different. The browser is the one that applies the same-origin policy. So it doesn't affect curl and other servers, and CORS can't replace authentication.
+
+A server gives permission through `Access-Control-Allow-Origin`. To answer an `OPTIONS` preflight, it adds `-Methods`, `-Headers`, and `Access-Control-Max-Age`. A request with cookies needs `Access-Control-Allow-Credentials: true` and the exact origin, and can't use `*`.

@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-When an API has a problem, the first thing you want to see is what was actually sent and received, without help from the application code. `curl` is the command line tool that does that, and it is on almost every machine.
+When a car makes a strange noise, a mechanic opens the hood instead of guessing from the driver's seat. When an API has a problem, you want to do the same: see what was really sent and received, without the application code in between. `curl` is the command line tool for that, and it's on almost every machine.
 
 <details>
 <summary>Set up the practice server</summary>
@@ -41,7 +41,7 @@ listening on 3000
 
 ## Seeing headers and status
 
-The option `-i` prints the response headers before the body. The option `-s` hides the progress meter so the output is clean.
+The option `-i` prints the response headers before the body. The option `-s` hides the progress meter, so the output stays clean.
 
 ```bash
 curl -si http://localhost:3000/ | head -n 3
@@ -53,7 +53,7 @@ Content-Type: text/plain
 X-Demo: ok
 ```
 
-The first line holds the HTTP version and the status. Headers like `Content-Type` tell you how the body should be read. That information often explains why a client misreads a response.
+The first line holds the HTTP version and the status. Headers like `Content-Type` tell you how to read the body. That often explains why a client misunderstands a response.
 
 ## Only the headers or only the status
 
@@ -67,7 +67,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/
 200
 ```
 
-This pattern is useful in scripts: print only the status code to check whether a service is alive.
+This is useful in scripts. Print only the status code, and you know whether a service is alive.
 
 ## Sending data
 
@@ -82,11 +82,11 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"item":"coffee"}' -w '\
 201
 ```
 
-The 201 response shows the data was accepted, and the server echoes back the body it read. Echoing like this is a quick way to be sure what really reached the server.
+The 201 response shows that the server accepted the data, and it sends back the body it read. An echo like this is a quick way to be sure what really reached the server.
 
 ## Following redirects
 
-By default curl doesn't follow redirects, so you can see a 301 response as it is. Add `-L` to follow it.
+By default, curl doesn't follow redirects, so you can see a 301 response as it is. Add `-L` to follow it.
 
 ```bash
 curl -si http://localhost:3000/old | head -n 2
@@ -99,19 +99,18 @@ Location: /new
 hello from the practice server
 ```
 
-The first command shows the 301 with a `Location` header. The second follows it to the final destination and prints its body.
+The first command shows the 301 with a `Location` header. The second one follows it to the final address and prints the body.
 
 <Aside type="tip" title="If an AI agent does the work">
-When an agent says an endpoint "works", ask it to run `curl -si` and show the status line and the headers. That way you see the real status code, not a summary.
+When an agent says that an endpoint "works", ask it to run `curl -si` and show you the status line and the headers. Then you see the real status code, not a summary.
 </Aside>
 
 ## When curl isn't enough
 
-curl is great for a single request. For a long flow with login, cookies, and many steps, keep the commands as a small script or use a tool that can save a collection of requests. Even so, curl is the most honest way to see a raw response, so keep it as your first tool when something looks odd. One useful habit: copy the failing request from the browser developer tools as a curl command, then repeat it in the terminal to see whether the problem is in the client or the server.
+curl is great for a single request. For a long flow with login, cookies, and many steps, keep the commands in a small script, or use a tool that can save a collection of requests. Still, curl is the most honest way to see a raw response, so make it your first tool when something looks odd. Here's one useful habit: copy the failing request from the browser developer tools as a curl command, then repeat it in the terminal. That shows you whether the problem is in the client or the server.
 
 ## Summary
 
-- `curl -si` shows the status and headers, and `-w '%{http_code}'` prints only the status code.
-- `-X`, `-H`, and `-d` set the method, headers, and request body.
-- curl doesn't follow redirects unless you add `-L`.
-- Checking directly with curl separates API problems from client code problems.
+`curl -si` shows the status and headers, and `-w '%{http_code}'` prints only the status code. With `-X`, `-H`, and `-d`, you set the method, headers, and request body. curl doesn't follow redirects unless you add `-L`.
+
+If you check an API directly with curl, you can tell API problems from problems in the client code.

@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-You log in to an online shop, then open the order history page. To HTTP, those two requests don't know each other: as soon as a response is sent, the server forgets who just asked, so the client has to carry an identity marker on every request.
+At a coat check, you hand over your coat and get a number. Later you show the number, and they know which coat is yours. A session on the web works like that. You log in to an online shop, then open the order history page. For HTTP, those two requests have nothing to do with each other. As soon as the server sends a response, it forgets who asked. So the client has to carry something that identifies it on every request.
 
 ## Set-Cookie and Cookie
 
-That identity marker is passed along through a cookie. The server sends a `Set-Cookie` header with a name and value pair, the client stores it, then sends it back through the `Cookie` header on the next requests to the same server. The server below sets a `theme` cookie at `/dark-theme` and shows the cookie it received on other paths. Run `node server.js` in one terminal and curl in another.
+That something is a cookie. The server sends a `Set-Cookie` header with a name and a value. The client stores the pair, then sends it back in the `Cookie` header on the next requests to the same server. The server below sets a `theme` cookie at `/dark-theme`, and on other paths it shows the cookie it received. Run `node server.js` in one terminal and curl in another.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -45,7 +45,7 @@ Content-Length: 12
 Theme saved
 ```
 
-curl doesn't store cookies by itself, so the next request arrives without a `Cookie` header. The option `-b` sends it manually:
+curl doesn't store cookies by itself, so the next request arrives without a `Cookie` header. With the option `-b`, you send it yourself:
 
 ```bash
 curl http://localhost:3000/
@@ -57,11 +57,11 @@ Received cookie: (none)
 Received cookie: theme=dark
 ```
 
-A browser does that second step automatically, and that is how an online shop "remembers" you.
+A browser does that second step automatically, and that's how an online shop "remembers" you.
 
 ## Sessions: the data stays on the server
 
-A cookie lives on the client's computer, and the client is free to change its contents. A server that writes `user=rani` into a cookie and then trusts it can be broken into with just `-b 'user=admin'`. That is why login data is kept on the server as a session, and the cookie only carries a random id that points to that session. The server below keeps sessions in a `Map` with ids from `randomUUID()`.
+A cookie is on the client's computer, and the client is free to change it. If a server writes `user=rani` into a cookie and then trusts it, anyone can break in with just `-b 'user=admin'`. That's why the login data stays on the server as a session. The cookie only carries a random id that points to that session. The server below keeps sessions in a `Map` with ids from `randomUUID()`.
 
 ```js title="server.js"
 import { createServer } from 'node:http';
@@ -126,13 +126,13 @@ createServer(async (req, res) => {
 Server running at http://localhost:3000
 ```
 
-The option `-c jar.txt` tells curl to save the cookies from the response into the file `jar.txt`, which is commonly called a cookie jar.
+The option `-c jar.txt` tells curl to save the cookies from the response into the file `jar.txt`. People call a file like that a cookie jar.
 
 ```bash
 curl -i -c jar.txt -d 'user=rani&password=coffee-milk' http://localhost:3000/login
 ```
 
-The id in the `Set-Cookie` line is made randomly on every login, so yours will certainly differ:
+The id in the `Set-Cookie` line is random and new on every login, so yours will certainly be different:
 
 ```text
 HTTP/1.1 200 OK
@@ -140,12 +140,12 @@ Set-Cookie: sid=7497bbfe-0060-47aa-95c4-ab2bbd353fa6; HttpOnly; SameSite=Lax; Pa
 Date: Fri, 11 Dec 2026 10:47:58 GMT
 Connection: keep-alive
 Keep-Alive: timeout=5
-Content-Length: 26
+Content-Length: 29
 
 Login successful, hello rani
 ```
 
-Now `-b jar.txt` reads the cookies from that file. If the value of `-b` contains an `=`, curl treats it as a cookie directly, otherwise it treats it as a file name.
+Now `-b jar.txt` reads the cookies from that file. If the value of `-b` has an `=` in it, curl treats it as a cookie. If not, curl treats it as a file name.
 
 ```bash
 curl -b jar.txt http://localhost:3000/orders
@@ -159,21 +159,21 @@ Log in first
 
 ## Cookie attributes
 
-The text after the first semicolon in `Set-Cookie` holds attributes that control when the cookie is sent and when it is thrown away:
+The text after the first semicolon in `Set-Cookie` holds attributes. They control when the browser sends the cookie and when it throws it away:
 
-- `HttpOnly` hides the cookie from JavaScript on the page (`document.cookie`), so a malicious script that gets injected can't steal the session id.
-- `Secure` limits sending to HTTPS only. This example doesn't use it because the server is still plain HTTP, but in production this attribute is a must.
-- `SameSite=Lax` holds back the cookie when a request is triggered from another site, such as a POST form or a `fetch` from a foreign domain, but still sends it when someone clicks a link to your shop. `Strict` is stricter still, while `None` always sends it and has to be paired with `Secure`.
-- `Max-Age=3600` gives it a life of one hour, and `Expires` does the same with a date. Without either, a cookie usually disappears when the browser is closed.
-- `Path=/` means the cookie goes along on every path. With `Path=/accounts`, the cookie is only sent to `/accounts` and the paths under it.
+- `HttpOnly` hides the cookie from JavaScript on the page (`document.cookie`), so an injected script can't steal the session id.
+- `Secure` means that the browser only sends the cookie over HTTPS. This example doesn't use it, because the server is still plain HTTP, but in production you must have it.
+- `SameSite=Lax` holds back the cookie when another site starts the request, such as a POST form or a `fetch` from a foreign domain. When someone clicks a link to your shop, the browser still sends it. `Strict` is stricter still. `None` always sends it, and you have to combine it with `Secure`.
+- `Max-Age=3600` gives it a life of one hour, and `Expires` does the same with a date. Without either, a cookie usually disappears when the user closes the browser.
+- `Path=/` means that the cookie goes along on every path. With `Path=/accounts`, the browser only sends it to `/accounts` and the paths under it.
 
 <Aside type="caution">
-A session id has to be random and long, like the result of `randomUUID()`. An id made of sequential numbers, `Date.now()`, or `Math.random()` can be guessed, and anyone who guesses it right can get in as another user through `-b 'sid=...'`.
+A session id has to be random and long, like the result of `randomUUID()`. People can guess an id made of sequential numbers, `Date.now()`, or `Math.random()`. Whoever guesses it right can get in as another user through `-b 'sid=...'`.
 </Aside>
 
 ## Logout
 
-Logout cleans up both sides: the server deletes the session from the `Map`, then sends an empty `Set-Cookie` with `Max-Age=0` so the client throws the cookie away. The file `jar-old.txt` below plays the role of a copy of the cookie that someone stole:
+Logout cleans up both sides. The server deletes the session from the `Map`, then sends an empty `Set-Cookie` with `Max-Age=0`, so the client throws the cookie away. The file `jar-old.txt` below plays the part of a copy that someone stole:
 
 ```bash
 cp jar.txt jar-old.txt
@@ -195,10 +195,10 @@ Log in first
 Log in first
 ```
 
-The old copy is rejected too, because its session no longer exists on the server. If logout only deleted the cookie on the client, that copy could still be used until its lifetime ran out.
+The server rejects the old copy too, because it no longer has that session. If logout only deleted the cookie on the client, someone could still use the copy until the session ran out.
 
 <Aside type="tip" title="If an AI agent does the work">
-A login feature an agent wrote can be tested from outside with curl:
+If an agent wrote a login feature, you can test it from outside with curl:
 
 - Run `curl -si -d 'user=...&password=...' http://localhost:3000/login | grep -i set-cookie`. For production, that line must contain `HttpOnly`, `Secure`, and `SameSite`.
 - Save the cookie before logout, call logout, then send that old cookie again. The response should be 401.
@@ -206,7 +206,10 @@ A login feature an agent wrote can be tested from outside with curl:
 
 ## Summary
 
-- HTTP remembers nothing between requests. The server hands out a cookie through `Set-Cookie`, the client sends it back through `Cookie`, and in curl that job is done by `-c` and `-b`.
-- A client can change what is in a cookie, so login data is kept on the server as a session. The cookie only carries a random id.
-- `HttpOnly`, `Secure`, `SameSite`, `Max-Age`, and `Path` control who may read the cookie, where it is sent, and how long it lives.
-- A proper logout deletes the session on the server and also tells the client to throw the cookie away with `Max-Age=0`.
+HTTP remembers nothing between requests. The server hands out a cookie through `Set-Cookie`, and the client sends it back through `Cookie`. In curl, `-c` and `-b` do that job. A client can change what's in a cookie, so the login data stays on the server as a session, and the cookie only carries a random id.
+
+`HttpOnly`, `Secure`, `SameSite`, `Max-Age`, and `Path` control who may read the cookie, where the browser sends it, and how long it lives. A proper logout deletes the session on the server and also tells the client to throw the cookie away with `Max-Age=0`.
+
+---
+
+**Reviewer's Note:** The sessions in this `Map` never expire on the server. `Max-Age=3600` only tells the browser to forget the cookie, so a stolen copy keeps working until logout or a restart. Store an expiry time in each session and check it on every request. The sample also keeps passwords in plain text to stay short. Real applications store a slow, salted hash.

@@ -7,11 +7,11 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-An endpoint `GET /orders` that returns a million rows at once will slow the server down, use up the client's memory, and make the user wait. Pagination splits the result into pages so each request is small and fast.
+Nobody prints a dictionary on one giant sheet of paper. It has pages, so you can hold it and find your place. An endpoint `GET /orders` that returns a million rows at once has the same problem. It slows the server down, fills the client's memory, and makes the user wait. Pagination splits the result into pages, so each request is small and fast.
 
 ## Offset and limit
 
-The simplest way: the client asks for `limit` rows starting at `offset`. The first page is `?limit=10&offset=0`, the second page is `?limit=10&offset=10`, and so on.
+Here's the simplest way: the client asks for `limit` rows, starting at `offset`. The first page is `?limit=10&offset=0`, the second page is `?limit=10&offset=10`, and so on.
 
 ```js
 const orders = Array.from({ length: 25 }, (_, i) => ({ id: i + 1 }));
@@ -37,15 +37,15 @@ console.log(page(10, 20));
 [ 21, 22, 23, 24, 25 ]
 ```
 
-Three pages with 10, 10, and 5 rows. Offset is easy to understand and lets you jump to any page, but it has two weaknesses.
+You get three pages with 10, 10, and 5 rows. Offset is easy to understand, and you can jump to any page. But it has two weaknesses.
 
 ## The weaknesses of offset
 
-First, it is slow on deep pages. The database has to skip `offset` rows before it fetches the result, so `offset=1000000` costs far more than `offset=0`. Second, the result can shift when the data changes. If a new row comes in at the start while the client is reading the second page, one row from the first page is pushed onto the second page and is read twice, or the other way round, one gets skipped.
+First, it's slow on deep pages. The database has to skip `offset` rows before it gets to the result, so `offset=1000000` costs far more than `offset=0`. Second, the result can shift when the data changes. Suppose that a new row comes in at the start while the client reads the second page. It pushes one row from the first page onto the second page, and the client reads that row twice. If a row disappears, the opposite happens, and the client misses one.
 
 ## Cursor
 
-Cursor-based pagination uses a marker for the last position, usually an id or a time. The client asks for "10 rows after id 10". The database jumps straight through an index without counting the rows it skips.
+Cursor pagination works with a marker for the last position, usually an id or a time. The client asks for "10 rows after id 10". The database jumps straight there through an index and doesn't have to count the rows it skips.
 
 ![The flow of cursor pagination](../../../assets/diagrams/cursor-flow.svg)
 
@@ -84,11 +84,11 @@ console.log(result);
 { ids: [ 21, 22, 23, 24, 25 ], next: null }
 ```
 
-Each response carries `next`, which is the cursor for the next page, and `null` when the data runs out. Because the position is decided by a value, not a count, new data at the start doesn't shift the result.
+Each response has a `next` field with the cursor for the next page, or `null` when there's no more data. A value decides the position, not a count, so new data at the start doesn't shift the result.
 
 ## Telling the client
 
-A good response includes a hint for the next page, and the client doesn't have to build the URL itself. The common form is a `next` field in the JSON body, or a `Link` header.
+A good response tells the client where to find the next page, so the client doesn't have to build the URL itself. Usually that's a `next` field in the JSON body, or a `Link` header.
 
 ```text title="Response"
 HTTP/1.1 200 OK
@@ -96,19 +96,22 @@ Link: <https://api.example.com/orders?limit=10&after=10>; rel="next"
 Content-Type: application/json
 ```
 
-The client just follows the `next` link until there is none left. This lets the server change its pagination mechanism without breaking clients.
+The client just follows the `next` link until there's none left. That way, the server can change how its pagination works and no client breaks.
 
 ## Choosing
 
-Offset suits small data and interfaces with page numbers. Cursor suits big data, lists that keep changing, and endless scrolling. Whichever you choose, set a maximum for `limit` so a client can't ask for the whole table at once.
+Offset is good for small data and for interfaces with page numbers. A cursor is good for big data, lists that keep changing, and endless scrolling. In both cases, set a maximum for `limit`, so a client can't ask for the whole table at once.
 
 <Aside type="tip" title="If an AI agent does the work">
-Check the list endpoints an agent writes: there is a maximum `limit`, a stable order (for example by id), and a link to the next page in the response. Without a stable order, pagination produces duplicate or missing data.
+Check the list endpoints that an agent writes. Is there a maximum `limit`, a stable order (for example by id), and a link to the next page in the response? Without a stable order, some rows may show up twice and others not at all.
 </Aside>
 
 ## Summary
 
-- Pagination splits a big list into pages so requests are small and fast.
-- Offset is simple but slows down on deep pages and can shift the result when data changes.
-- Cursor uses a marker for the last position, and is fast and stable for big data.
-- Give the client a link to the next page, and cap the value of `limit`.
+Pagination splits a big list into pages, so requests are small and fast. Offset is simple, but it's slow on deep pages, and the result can shift when the data changes. A cursor uses a marker for the last position, and it stays fast and stable for big data.
+
+Give the client a link to the next page, and set a maximum for `limit`.
+
+---
+
+**Reviewer's Note:** In `pageAfter`, `next` is only `null` when the page isn't full. If the last page has exactly `limit` rows, the client gets one more cursor and then an empty page. Many APIs fetch `limit + 1` rows to know for sure whether there is more.
