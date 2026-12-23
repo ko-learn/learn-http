@@ -164,7 +164,7 @@ When an agent adds an API key to the code, check these three things:
 
 `401` means that the server doesn't know who you are yet, and `403` means that it knows, but you may not do this. A 401 response carries `WWW-Authenticate`, which names the login scheme it accepts, for example `Basic` or `Bearer`. Basic auth sends `username:password` in base64, which is easy to reverse, so always use it over HTTPS.
 
-Bearer tokens and API keys work like a house key: whoever holds one can get in. A session fits browsers, and a token fits other clients.
+Bearer tokens and API keys are house keys: whoever holds one can get in. A session fits browsers, and a token fits other clients.
 
 ---
 

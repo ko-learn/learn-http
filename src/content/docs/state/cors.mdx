@@ -7,7 +7,7 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Imagine that a stranger calls your bank and pretends to speak for you. The bank would be right to check who's calling. A browser does something similar for its user. The shop page at `http://localhost:3000` calls the API at `http://localhost:3001`. The same request works through curl, but in the browser it fails, and the console shows an error about the CORS policy.
+A bank doesn't read out your balance to everyone who calls. It checks first whether that caller is on the list. The browser makes this check for its user: it only lets a page read an answer from another origin if the server has that page's origin on its list. The shop page at `http://localhost:3000` calls the API at `http://localhost:3001`. The same request works through curl, but in the browser it fails, and the console shows an error about the CORS policy.
 
 ## Origin and the same-origin policy
 
